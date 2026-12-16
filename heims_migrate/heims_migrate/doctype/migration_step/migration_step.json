@@ -1,0 +1,246 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-12-15 15:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "source",
+  "step_no",
+  "title",
+  "cb_1",
+  "status",
+  "depends_on",
+  "totals_section",
+  "in_scope",
+  "migrated",
+  "skipped",
+  "cb_2",
+  "exceptions",
+  "open_exceptions",
+  "defaults",
+  "difference",
+  "entities",
+  "runs_section",
+  "last_check",
+  "last_run",
+  "cb_3",
+  "last_run_by",
+  "acceptance_section",
+  "accepted_by",
+  "accepted_on",
+  "cb_4",
+  "acceptance_remarks"
+ ],
+ "fields": [
+  {
+   "fieldname": "source",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Source",
+   "options": "Migration Source",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "step_no",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Step",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Title",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Not Started",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Not Started\nChecked\nRunning\nMigrated\nAccepted\nFailed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "depends_on",
+   "fieldtype": "Data",
+   "label": "Depends On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "totals_section",
+   "fieldtype": "Section Break",
+   "label": "Reconciliation"
+  },
+  {
+   "default": "0",
+   "fieldname": "in_scope",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "In HiGrade",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "migrated",
+   "fieldtype": "Int",
+   "label": "Migrated",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "skipped",
+   "fieldtype": "Int",
+   "label": "Skipped",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "exceptions",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Exceptions",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "open_exceptions",
+   "fieldtype": "Int",
+   "label": "Open Exceptions",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "defaults",
+   "fieldtype": "Int",
+   "label": "Defaults Used",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "difference",
+   "fieldtype": "Int",
+   "label": "Difference",
+   "read_only": 1
+  },
+  {
+   "fieldname": "entities",
+   "fieldtype": "Table",
+   "label": "Entities",
+   "options": "Migration Step Entity",
+   "read_only": 1
+  },
+  {
+   "fieldname": "runs_section",
+   "fieldtype": "Section Break",
+   "label": "Runs"
+  },
+  {
+   "fieldname": "last_check",
+   "fieldtype": "Datetime",
+   "label": "Last Check",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_run",
+   "fieldtype": "Datetime",
+   "label": "Last Migrate",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "last_run_by",
+   "fieldtype": "Link",
+   "label": "Last Migrate By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "acceptance_section",
+   "fieldtype": "Section Break",
+   "label": "Acceptance"
+  },
+  {
+   "fieldname": "accepted_by",
+   "fieldtype": "Link",
+   "label": "Accepted By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "accepted_on",
+   "fieldtype": "Datetime",
+   "label": "Accepted On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_4",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "acceptance_remarks",
+   "fieldtype": "Small Text",
+   "label": "Acceptance Remarks",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-15 15:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "HEIMS Migrate",
+ "name": "Migration Step",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 0,
+   "delete": 1,
+   "email": 0,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 0,
+   "write": 1
+  },
+  {
+   "create": 0,
+   "delete": 1,
+   "email": 0,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Migration Manager",
+   "share": 0,
+   "write": 1
+  }
+ ],
+ "show_title_field_in_link": 0,
+ "sort_field": "step_no",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "title",
+ "track_changes": 1
+}

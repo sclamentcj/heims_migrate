@@ -1,0 +1,74 @@
+{
+ "app": "heims_migrate",
+ "charts": [],
+ "content": "[{\"id\":\"hm-h\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>HiGrade Migration</b></span>\",\"col\":12}},{\"id\":\"hm-p\",\"type\":\"paragraph\",\"data\":{\"text\":\"One college per site. Work from the Migration Desk: for each step in order, Check, Take Backup, Migrate, clear the exceptions, then Accept. Running a step again creates no duplicates.\",\"col\":12}},{\"id\":\"hm-s0\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Migration Desk\",\"col\":3}},{\"id\":\"hm-s1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Migration Source\",\"col\":3}},{\"id\":\"hm-s2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Migration Steps\",\"col\":3}},{\"id\":\"hm-s3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Open Exceptions\",\"col\":3}},{\"id\":\"hm-s4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Migration Runs\",\"col\":3}}]",
+ "creation": "2026-12-15 15:00:00.000000",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "database",
+ "idx": 0,
+ "is_hidden": 0,
+ "label": "HiGrade Migration",
+ "links": [],
+ "modified": "2026-12-15 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "HEIMS Migrate",
+ "name": "HiGrade Migration",
+ "number_cards": [],
+ "owner": "Administrator",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [
+  {
+   "role": "Migration Manager"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
+ "sequence_id": 99.0,
+ "shortcuts": [
+  {
+   "label": "Migration Desk",
+   "link_to": "migration-desk",
+   "type": "Page",
+   "color": "Blue",
+   "doctype": "Workspace Shortcut"
+  },
+  {
+   "label": "Migration Source",
+   "link_to": "Migration Source",
+   "type": "DocType",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "label": "Migration Steps",
+   "link_to": "Migration Step",
+   "type": "DocType",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "label": "Open Exceptions",
+   "link_to": "Migration Issue",
+   "type": "DocType",
+   "doc_view": "List",
+   "color": "Red",
+   "stats_filter": "[[\"Migration Issue\",\"issue_type\",\"=\",\"Exception\",false],[\"Migration Issue\",\"status\",\"=\",\"Open\",false]]"
+  },
+  {
+   "label": "Migration Runs",
+   "link_to": "Migration Run",
+   "type": "DocType",
+   "doc_view": "List",
+   "color": "Grey"
+  }
+ ],
+ "standard": 1,
+ "title": "HiGrade Migration",
+ "type": "Workspace"
+}

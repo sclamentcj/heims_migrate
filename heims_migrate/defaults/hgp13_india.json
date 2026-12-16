@@ -1,0 +1,65 @@
+{
+	"_about": "Default settings and value maps for HiGrade 13 colleges in India (SPEC-012 §8.3). A Migration Source stores only its overrides. Map keys are matched without case or surrounding spaces; the key \"*\" is the fallback, and using it is recorded as a Default.",
+	"settings": {
+		"campus_code": "",
+		"campus_name": "Main Campus",
+		"hours_per_credit": 15,
+		"credit_scheme": "HiGrade Credits",
+		"default_course_category": "Core",
+		"practical_exam_hours": 3,
+		"minimum_credits_fallback": 1,
+		"default_credits": 2,
+		"default_designation": "Staff",
+		"default_joining_date": "",
+		"former_staff_end_date": "",
+		"overwrite_institution_values": 0,
+		"default_unit_category": "Department",
+		"default_group_role": "Member",
+		"default_country": "India"
+	},
+	"maps": {
+		"term_type": {
+			"odd": "Odd", "even": "Even", "annual": "Annual", "summer": "Summer", "winter": "Winter", "trimester": "Trimester",
+			"term - 1": "Other", "term - 2": "Other", "session": "Other", "term": "Other", "*": "Other"
+		},
+		"course_type": {
+			"theory": "Theory", "practical": "Practical", "theory_cum_practical": "Theory with Practical",
+			"project_work": "Project", "internship": "Internship", "field_work": "Field Work", "*": "Theory"
+		},
+		"enrolment_method": {"dm": "Direct", "im": "Indirect", "sc": "Student Choice", "*": "Direct"},
+		"term_pattern": {"s": "Semester", "t": "Trimester", "a": "Annual", "*": "Semester"},
+		"duration_unit": {"yr": "Years", "year": "Years", "mn": "Months", "month": "Months", "*": "Years"},
+		"term_label": {"odd": "Odd Semester", "even": "Even Semester", "annual": "Annual Term", "summer": "Summer Term"},
+		"gender": {"male": "Male", "female": "Female", "transgender": "Transgender", "other": "Other"},
+		"institution_nature": {"coed": "Co-Ed", "co-ed": "Co-Ed", "women": "Women's", "men": "Men's"},
+		"management_type": {
+			"government": "Government", "aided": "Aided", "private aided": "Aided", "unaided": "Self-financing",
+			"self financing": "Self-financing", "self-financing": "Self-financing", "trust": "Trust", "private": "Private"
+		},
+		"unit_category_nature": {
+			"faculty": "Faculty or School", "school": "Faculty or School", "department": "Department", "office": "Office",
+			"centre": "Centre", "center": "Centre", "library": "Library", "hostel": "Hostel", "laboratory": "Laboratory",
+			"block": "Block", "*": "Other"
+		},
+		"group_category_nature": {
+			"council": "Council", "board": "Board", "committee": "Committee", "cell": "Cell", "club": "Club", "clubs": "Club",
+			"association": "Association", "sports": "Sports", "block": "Block", "*": "Other"
+		},
+		"qualification_level": {
+			"ug": "Undergraduate (UG)", "undergraduate (ug)": "Undergraduate (UG)",
+			"pg": "Postgraduate (PG)", "postgraduate (pg)": "Postgraduate (PG)",
+			"doctrate": "Doctoral & Research (PhD/Research)", "doctorate": "Doctoral & Research (PhD/Research)",
+			"doctoral & research (phd/research)": "Doctoral & Research (PhD/Research)",
+			"diploma": "Diploma", "certificate": "Certificate"
+		},
+		"qualification_type": {"diploma": "Diploma", "certificate": "Certificate", "*": "Degree"},
+		"faculty_type": {"ft": "Permanent", "pt": "Visiting", "temp": "Contract", "guest": "Guest", "*": "Permanent"},
+		"exit_reasons": {
+			"Completed": "Completed",
+			"Did not return": "Discontinued",
+			"Discontinued": "Discontinued",
+			"Dismissed": "Dismissed",
+			"Withdrawn": "Withdrawn"
+		}
+	}
+}

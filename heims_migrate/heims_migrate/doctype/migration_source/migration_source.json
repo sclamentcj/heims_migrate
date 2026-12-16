@@ -1,0 +1,289 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:client_code",
+ "creation": "2026-12-15 15:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "client_code",
+  "label",
+  "status",
+  "cb_status",
+  "checked_on",
+  "hgp_base_version",
+  "connection_section",
+  "host",
+  "port",
+  "cb_conn",
+  "database",
+  "db_user",
+  "db_password",
+  "check_section",
+  "check_report",
+  "settings_tab",
+  "settings_note",
+  "campus_code",
+  "campus_name",
+  "hours_per_credit",
+  "credit_scheme",
+  "default_course_category",
+  "practical_exam_hours",
+  "minimum_credits_fallback",
+  "default_credits",
+  "cb_settings",
+  "default_designation",
+  "default_joining_date",
+  "former_staff_end_date",
+  "overwrite_institution_values",
+  "maps_section",
+  "value_maps",
+  "skip_section",
+  "skip_rules"
+ ],
+ "fields": [
+  {
+   "description": "Short code of the college, for example DBCY. Names this source and its steps.",
+   "fieldname": "client_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "College Code",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Label"
+  },
+  {
+   "default": "Not Checked",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Not Checked\nReady\nNot Ready",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_status",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "checked_on",
+   "fieldtype": "Datetime",
+   "label": "Last Checked",
+   "read_only": 1
+  },
+  {
+   "fieldname": "hgp_base_version",
+   "fieldtype": "Data",
+   "label": "HiGrade Version",
+   "read_only": 1
+  },
+  {
+   "description": "A restored copy of the college's HiGrade 13 PostgreSQL database, read with an account that cannot write (INT-012 BR-1204).",
+   "fieldname": "connection_section",
+   "fieldtype": "Section Break",
+   "label": "Connection to the restored HiGrade database"
+  },
+  {
+   "fieldname": "host",
+   "fieldtype": "Data",
+   "label": "Host",
+   "reqd": 1
+  },
+  {
+   "default": "5432",
+   "fieldname": "port",
+   "fieldtype": "Int",
+   "label": "Port"
+  },
+  {
+   "fieldname": "cb_conn",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "database",
+   "fieldtype": "Data",
+   "label": "Database Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "db_user",
+   "fieldtype": "Data",
+   "label": "Database User",
+   "reqd": 1
+  },
+  {
+   "fieldname": "db_password",
+   "fieldtype": "Password",
+   "label": "Database Password"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "check_section",
+   "fieldtype": "Section Break",
+   "label": "Last check"
+  },
+  {
+   "fieldname": "check_report",
+   "fieldtype": "Code",
+   "label": "Check Report",
+   "options": "Markdown",
+   "read_only": 1
+  },
+  {
+   "fieldname": "settings_tab",
+   "fieldtype": "Tab Break",
+   "label": "Settings"
+  },
+  {
+   "fieldname": "settings_note",
+   "fieldtype": "HTML",
+   "label": "Settings Note",
+   "options": "<p class='text-muted small'>Only what differs from the shipped HiGrade 13 India defaults is stored here (SPEC-012 §8.3).</p>"
+  },
+  {
+   "description": "Empty: the Institution's abbreviation.",
+   "fieldname": "campus_code",
+   "fieldtype": "Data",
+   "label": "Campus Code"
+  },
+  {
+   "description": "Empty: Main Campus.",
+   "fieldname": "campus_name",
+   "fieldtype": "Data",
+   "label": "Campus Name"
+  },
+  {
+   "description": "Empty: 15. Used from step 6 for courses without hours.",
+   "fieldname": "hours_per_credit",
+   "fieldtype": "Float",
+   "label": "Hours Per Credit"
+  },
+  {
+   "description": "Empty: HiGrade Credits. Step 6 creates this Credit Scheme and uses it on every programme.",
+   "fieldname": "credit_scheme",
+   "fieldtype": "Data",
+   "label": "Credit Scheme"
+  },
+  {
+   "description": "Empty: Core. Course Category for a HiGrade course with none (step 6).",
+   "fieldname": "default_course_category",
+   "fieldtype": "Data",
+   "label": "Default Course Category"
+  },
+  {
+   "description": "Empty: 3. Exam hours for a practical course; HEIMS requires them and HiGrade has none (step 6).",
+   "fieldname": "practical_exam_hours",
+   "fieldtype": "Float",
+   "label": "Practical Exam Hours"
+  },
+  {
+   "description": "Empty: 1. Minimum credits of a programme version that has no credits in HiGrade, such as a research version (step 6).",
+   "fieldname": "minimum_credits_fallback",
+   "fieldtype": "Float",
+   "label": "Minimum Credits Fallback"
+  },
+  {
+   "description": "Empty: 2. Credits of a curriculum course for which HiGrade has no credits, no credit count, no other version's credits and no hours (step 6).",
+   "fieldname": "default_credits",
+   "fieldtype": "Float",
+   "label": "Default Credits"
+  },
+  {
+   "fieldname": "cb_settings",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Empty: Staff.",
+   "fieldname": "default_designation",
+   "fieldtype": "Data",
+   "label": "Default Designation"
+  },
+  {
+   "description": "Empty: start of the earliest academic year in HiGrade.",
+   "fieldname": "default_joining_date",
+   "fieldtype": "Date",
+   "label": "Default Joining Date"
+  },
+  {
+   "description": "End date for open memberships and appointments of staff who left without an exit date. Set by the first Migrate of step 4 when empty (SR-1203).",
+   "fieldname": "former_staff_end_date",
+   "fieldtype": "Date",
+   "label": "Former Staff End Date"
+  },
+  {
+   "description": "Step 2 overwrites values already on the Institution.",
+   "fieldname": "overwrite_institution_values",
+   "fieldtype": "Check",
+   "label": "Overwrite Institution Values"
+  },
+  {
+   "fieldname": "maps_section",
+   "fieldtype": "Section Break",
+   "label": "Value Maps"
+  },
+  {
+   "fieldname": "value_maps",
+   "fieldtype": "Table",
+   "label": "Value Maps",
+   "options": "Migration Value Map"
+  },
+  {
+   "fieldname": "skip_section",
+   "fieldtype": "Section Break",
+   "label": "Skip Rules"
+  },
+  {
+   "fieldname": "skip_rules",
+   "fieldtype": "Table",
+   "label": "Skip Rules",
+   "options": "Migration Skip Rule"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-15 19:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "HEIMS Migrate",
+ "name": "Migration Source",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 0,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 0,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 0,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Migration Manager",
+   "share": 0,
+   "write": 1
+  }
+ ],
+ "show_title_field_in_link": 0,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "label",
+ "track_changes": 1
+}

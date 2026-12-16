@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HiGrade Migration — Desk prototype (SPEC-012)</title>
+<style>
+	:root {
+		--bg: #f8f8f8; --card: #fff; --border: #ededed; --text: #171717; --muted: #7c7c7c;
+		--gray-bg: #f3f3f3; --blue: #0289f7; --blue-bg: #e6f4ff; --green: #278f5e; --green-bg: #e4f5e9;
+		--orange: #e86c13; --orange-bg: #fff1e7; --red: #cc2929; --red-bg: #fff0f0; --purple: #6846e3; --purple-bg: #f3f0ff;
+		--dark: #171717;
+	}
+	* { box-sizing: border-box; }
+	body { margin: 0; font: 13px/1.5 Inter, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); background: var(--bg); }
+	.note { background: #fffbe6; border-bottom: 1px solid #f0e2a8; padding: 6px 16px; font-size: 12px; color: #6b5a12; }
+	.navbar { height: 48px; background: var(--card); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 16px; gap: 12px; }
+	.navbar .crumbs { color: var(--muted); }
+	.navbar .crumbs b { color: var(--text); font-weight: 600; }
+	.navbar .spacer { flex: 1; }
+	.navbar .search { background: var(--gray-bg); border-radius: 6px; padding: 5px 10px; width: 260px; color: var(--muted); }
+	.layout { display: flex; min-height: calc(100vh - 80px); }
+	.sidebar { width: 220px; padding: 16px 8px; border-right: 1px solid var(--border); background: var(--bg); flex-shrink: 0; }
+	.sidebar .title { font-size: 11px; text-transform: uppercase; color: var(--muted); padding: 0 10px 6px; letter-spacing: .04em; }
+	.sidebar a { display: block; padding: 6px 10px; border-radius: 6px; color: var(--text); text-decoration: none; cursor: pointer; }
+	.sidebar a.active, .sidebar a:hover { background: var(--card); box-shadow: 0 0 0 1px var(--border); }
+	main { flex: 1; padding: 20px 28px; max-width: 1100px; }
+	h1 { font-size: 20px; margin: 0; font-weight: 600; }
+	.page-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+	.page-head .spacer { flex: 1; }
+	.pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+	.pill.gray { background: var(--gray-bg); color: #525252; } .pill.blue { background: var(--blue-bg); color: var(--blue); }
+	.pill.green { background: var(--green-bg); color: var(--green); } .pill.orange { background: var(--orange-bg); color: var(--orange); }
+	.pill.red { background: var(--red-bg); color: var(--red); } .pill.purple { background: var(--purple-bg); color: var(--purple); }
+	button { font: inherit; border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+	button.primary { background: var(--dark); color: #fff; border-color: var(--dark); }
+	button:disabled { opacity: .45; cursor: not-allowed; }
+	.card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+	.card h3 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+	.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 24px; }
+	.field label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 2px; }
+	.field .val { background: var(--gray-bg); border-radius: 6px; padding: 6px 10px; min-height: 30px; }
+	table { width: 100%; border-collapse: collapse; }
+	th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+	th { color: var(--muted); font-weight: 500; font-size: 12px; background: #fafafa; }
+	td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+	tr.click { cursor: pointer; } tr.click:hover td { background: #fafafa; }
+	.diff-bad { color: var(--red); font-weight: 600; } .diff-ok { color: var(--green); font-weight: 600; }
+	.tabs { display: flex; gap: 18px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+	.tabs a { padding: 8px 0; cursor: pointer; color: var(--muted); }
+	.tabs a.active { color: var(--text); border-bottom: 2px solid var(--dark); }
+	.progress { height: 8px; background: var(--gray-bg); border-radius: 4px; overflow: hidden; margin: 8px 0 4px; }
+	.progress div { height: 100%; background: var(--blue); width: 0; transition: width .2s; }
+	.muted { color: var(--muted); } .small { font-size: 12px; }
+	.hint { background: var(--blue-bg); color: #0b4f8a; border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; }
+	.warn { background: var(--orange-bg); color: #8a3d07; border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; }
+	.ok { background: var(--green-bg); color: #145c3a; border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; }
+	.shortcuts { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+	.shortcut { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px; cursor: pointer; }
+	.shortcut:hover { box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+	.shortcut .big { font-size: 22px; font-weight: 600; margin-top: 4px; }
+	.toast { position: fixed; right: 20px; bottom: 20px; background: var(--dark); color: #fff; padding: 10px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 360px; }
+	.toast.show { opacity: 1; }
+	.btnbar { display: flex; gap: 8px; flex-wrap: wrap; }
+	.btnwrap { position: relative; display: inline-block; }
+	.btnwrap[data-why]:hover::after { content: attr(data-why); position: absolute; top: 110%; left: 0; z-index: 5; width: 240px; background: var(--dark); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 12px; }
+	@media (max-width: 760px) {
+		.sidebar { display: none; } main { padding: 14px; } .navbar .search { display: none; }
+		.hide-sm { display: none; }
+	}
+</style>
+</head>
+<body>
+<div class="note">Prototype for SPEC-012 (INT-012). Clickable mock of standard Frappe Desk screens. No real data is written; counts are illustrative, based on the size of <code>hgp_dbcy</code>.</div>
+<div class="navbar">
+	<span class="crumbs" id="crumbs"></span>
+	<span class="spacer"></span>
+	<span class="search">Search or type a command</span>
+	<span class="pill gray">Migration Manager</span>
+</div>
+<div class="layout">
+	<nav class="sidebar">
+		<div class="title">HiGrade Migration</div>
+		<a data-go="workspace">Home</a>
+		<a data-go="source">Migration Source</a>
+		<a data-go="steps">Migration Steps</a>
+		<a data-go="issues">Migration Issues</a>
+		<a data-go="runs">Migration Runs</a>
+	</nav>
+	<main id="main"></main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const STATUS_COLOUR = { "Not Started": "gray", "Checked": "blue", "Running": "orange", "Migrated": "purple", "Accepted": "green", "Failed": "red" };
+const now = () => new Date().toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+
+const state = {
+	view: "workspace", step: 4, issueFilter: { step: null, type: "Exception", status: "Open" }, sourceTab: "connection",
+	source: { status: "Ready", checked: "15 Dec, 10:42", version: "hgp_base 13.0.3.29" },
+	backupAt: null,
+	runs: [],
+	steps: [
+		{ no: 0, title: "Source and readiness", deps: [], status: "Accepted", entities: [] },
+		{ no: 1, title: "Reference lists", deps: [0], status: "Accepted", entities: [
+			["State", 8, 0, 0, 0], ["District", 21, 0, 0, 0], ["City", 34, 0, 0, 0], ["Place", 112, 0, 0, 0],
+			["Community", 61, 0, 0, 0], ["Qualifying Board", 6, 0, 0, 0], ["Designation", 52, 0, 0, 0],
+			["Division / Sub Division / Discipline", 14, 0, 0, 0], ["Academic Qualification", 9, 0, 0, 0], ["Exit Reason", 5, 0, 0, 0]] },
+		{ no: 2, title: "Institution", deps: [1], status: "Accepted", entities: [["Institution", 1, 0, 0, 0], ["Campus", 1, 0, 0, 1], ["Academic Settings (check)", 1, 0, 0, 0]] },
+		{ no: 3, title: "Structure", deps: [2], status: "Accepted", entities: [
+			["Unit Category", 14, 2, 0, 0], ["Group Category", 15, 2, 0, 0], ["Units and Departments", 48, 0, 0, 16], ["Unit Blocks", 4, 0, 0, 0], ["Groups", 68, 0, 0, 2]] },
+		{ no: 4, title: "Staff (minimal)", deps: [2, 3], status: "Not Started", entities: [
+			["Employees", 324, 0, 5, 9], ["Faculty Profiles", 188, 0, 3, 0], ["Department Head Appointments", 14, 0, 1, 2],
+			["Principal", 1, 0, 0, 0], ["Group Members", 237, 0, 2, 6]] },
+		{ no: 5, title: "Calendar", deps: [2], status: "Not Started", entities: [] },
+		{ no: 6, title: "Programme", deps: [3, 5], status: "Not Started", entities: [] },
+		{ no: 7, title: "Student record", deps: [1, 6], status: "Not Started", entities: [] },
+		{ no: 8, title: "Teaching history", deps: [4, 7], status: "Not Started", entities: [] },
+		{ no: 9, title: "Workload check", deps: [8], status: "Not Started", entities: [] },
+		{ no: 10, title: "Final statuses", deps: [9], status: "Not Started", entities: [] },
+	],
+	issues: [
+		{ id: "MISS-0101", step: 4, type: "Exception", status: "Open", entity: "Employees", src: "hr_employee #118 (staff code ENG014)", reason: "Date of birth is missing (HRMS requires it)" },
+		{ id: "MISS-0102", step: 4, type: "Exception", status: "Open", entity: "Employees", src: "hr_employee #203 (staff code PHY007)", reason: "Date of birth is missing (HRMS requires it)" },
+		{ id: "MISS-0103", step: 4, type: "Exception", status: "Open", entity: "Employees", src: "hr_employee #240 (staff code OFF031)", reason: "Date of birth is missing (HRMS requires it)" },
+		{ id: "MISS-0104", step: 4, type: "Exception", status: "Open", entity: "Employees", src: "hr_employee #261 (staff code LIB003)", reason: "Date of birth is missing (HRMS requires it)" },
+		{ id: "MISS-0105", step: 4, type: "Exception", status: "Open", entity: "Employees", src: "hr_employee #299 (staff code ADM012)", reason: "Date of birth is missing (HRMS requires it)" },
+		{ id: "MISS-0106", step: 4, type: "Exception", status: "Open", entity: "Faculty Profiles", src: "hr_employee #77 (staff code CA021)", reason: "Department \"Office of the Controller\" is not academic; Faculty Profile needs an academic department" },
+		{ id: "MISS-0107", step: 4, type: "Exception", status: "Open", entity: "Faculty Profiles", src: "hr_employee #118 (staff code ENG014)", reason: "Waits for hr_employee #118 (employee not migrated)", waits: true },
+		{ id: "MISS-0108", step: 4, type: "Exception", status: "Open", entity: "Faculty Profiles", src: "hr_employee #203 (staff code PHY007)", reason: "Waits for hr_employee #203 (employee not migrated)", waits: true },
+		{ id: "MISS-0109", step: 4, type: "Exception", status: "Open", entity: "Department Head Appointments", src: "hgp_unit_heads #9 (Commerce)", reason: "Overlaps an appointment from 2021-06-01 for the same department" },
+		{ id: "MISS-0110", step: 4, type: "Exception", status: "Open", entity: "Group Members", src: "allocate_membership #141 (NSS)", reason: "Waits for hr_employee #240 (employee not migrated)", waits: true },
+		{ id: "MISS-0111", step: 4, type: "Exception", status: "Open", entity: "Group Members", src: "allocate_membership #188 (IQAC)", reason: "Group role \"\" is empty and has no default" },
+		{ id: "MISS-0201", step: 4, type: "Default", status: "Open", entity: "Employees", src: "hr_employee #12 (staff code MAT002)", reason: "No life-log row: joining date set to 2011-06-01 (default_joining_date)" },
+		{ id: "MISS-0202", step: 4, type: "Default", status: "Open", entity: "Group Members", src: "allocate_membership #57 (Sports)", reason: "Open membership of a former staff member ended on the exit date 2022-03-31 (SR-1203)" },
+		{ id: "MISS-0301", step: 3, type: "Default", status: "Closed", entity: "Units and Departments", src: "hr_department #31 (Physical Education)", reason: "No code: generated PHYSEDU" },
+	],
+};
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2600); }
+const pill = (status) => `<span class="pill ${STATUS_COLOUR[status] || "gray"}">${esc(status)}</span>`;
+const stepOf = (no) => state.steps.find((s) => s.no === no);
+const openExceptions = (no) => state.issues.filter((i) => i.step === no && i.type === "Exception" && i.status === "Open").length;
+
+function totals(step) {
+	const t = { scope: 0, migrated: 0, skipped: 0, exc: 0, defaults: 0 };
+	step.entities.forEach(([, scope, skipped, exc, defaults]) => { t.scope += scope; t.skipped += skipped; t.exc += exc; t.defaults += defaults; });
+	t.migrated = step.status === "Migrated" || step.status === "Accepted" ? t.scope - t.skipped - t.exc : 0;
+	t.diff = step.status === "Migrated" || step.status === "Accepted" ? t.scope - t.migrated - t.skipped - t.exc : null;
+	return t;
+}
+
+function go(view, extra) { Object.assign(state, { view }, extra || {}); render(); window.scrollTo(0, 0); }
+
+function render() {
+	document.querySelectorAll(".sidebar a").forEach((a) => a.classList.toggle("active", a.dataset.go === state.view || (a.dataset.go === "steps" && state.view === "step")));
+	const crumbs = { workspace: "HiGrade Migration", source: "Migration Source / <b>DBCY</b>", steps: "<b>Migration Step</b>", step: `Migration Step / <b>DBCY-S${String(state.step).padStart(2, "0")}</b>`, issues: "<b>Migration Issue</b>", runs: "<b>Migration Run</b>" };
+	$("#crumbs").innerHTML = crumbs[state.view];
+	$("#main").innerHTML = ({ workspace: viewWorkspace, source: viewSource, steps: viewSteps, step: viewStep, issues: viewIssues, runs: viewRuns })[state.view]();
+	bind();
+}
+
+function viewWorkspace() {
+	const accepted = state.steps.filter((s) => s.status === "Accepted").length;
+	const open = state.issues.filter((i) => i.type === "Exception" && i.status === "Open").length;
+	return `
+	<div class="page-head"><h1>HiGrade Migration</h1></div>
+	<div class="hint">One college per site. Run the steps in order: <b>Check</b>, <b>Take Backup</b>, <b>Migrate</b>, clear exceptions, then <b>Accept</b>. A step can be run again at any time without creating duplicates.</div>
+	<div class="shortcuts">
+		<div class="shortcut" data-go="source"><div class="muted">Migration Source</div><div class="big">DBCY</div>${pill(state.source.status)}</div>
+		<div class="shortcut" data-go="steps"><div class="muted">Steps accepted</div><div class="big">${accepted} / 11</div><span class="small muted">next: Step ${state.steps.find((s) => s.status !== "Accepted")?.no ?? "—"}</span></div>
+		<div class="shortcut" data-go="issues" data-filter="exc"><div class="muted">Open exceptions</div><div class="big" style="color:${open ? "var(--red)" : "var(--green)"}">${open}</div><span class="small muted">for the college to correct</span></div>
+		<div class="shortcut" data-go="runs"><div class="muted">Runs</div><div class="big">${state.runs.length}</div><span class="small muted">Check and Migrate history</span></div>
+	</div>`;
+}
+
+function viewSource() {
+	const tabs = [["connection", "Connection"], ["settings", "Settings"], ["maps", "Value Maps"], ["skip", "Skip Rules"]];
+	const body = {
+		connection: `
+			<div class="grid">
+				${f("College code", "DBCY")}${f("Label", "Don Bosco College (Co-Ed), dump of 14 Dec")}
+				${f("Host", "hg-dev-db")}${f("Port", "5432")}${f("Database", "hgp_dbcy")}${f("User", "heims_reader")}
+				${f("Password", "••••••••")}${f("HiGrade version", state.source.version)}${f("Last checked", state.source.checked)}
+			</div>
+			<div class="ok" style="margin-top:14px">Connected read-only. 27 of 27 tables used by steps 1 to 4 found with every column. 3 extra columns noted (not used).</div>`,
+		settings: `<div class="grid">
+				${f("Campus code", "MAIN")}${f("Campus name", "Main Campus")}${f("Hours per credit", "15")}
+				${f("Default designation", "Staff")}${f("Default joining date", "2011-06-01")}${f("Former staff end date", "2026-12-14 (fixed by first run)")}
+				${f("Overwrite institution values", "No")}</div>`,
+		maps: table(["Map", "HiGrade value", "HEIMS value"], [["gender", "male", "Male"], ["gender", "female", "Female"], ["unit_category_nature", "Faculty of Arts", "Faculty or School"], ["faculty_type", "aided", "Aided"], ["faculty_type", "guest", "Guest"]]) + `<p class="small muted">Only overrides are stored here; the shipped HiGrade 13 India defaults apply to everything else.</p>`,
+		skip: table(["Step", "Table", "Field", "Value", "Reason"], [["3", "org_unit", "code", "TEST", "Test group created during training"]]),
+	}[state.sourceTab];
+	return `
+	<div class="page-head"><h1>DBCY</h1>${pill(state.source.status)}<span class="spacer"></span>
+		<button data-act="export">Export Settings</button><button data-act="import">Import Settings</button><button class="primary" data-act="checksource">Check Source</button></div>
+	<div class="tabs">${tabs.map(([k, l]) => `<a data-tab="${k}" class="${state.sourceTab === k ? "active" : ""}">${l}</a>`).join("")}</div>
+	<div class="card">${body}</div>`;
+}
+const f = (label, val) => `<div class="field"><label>${esc(label)}</label><div class="val">${esc(val)}</div></div>`;
+const table = (head, rows) => `<table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+
+function viewSteps() {
+	return `
+	<div class="page-head"><h1>Migration Step</h1><span class="spacer"></span><span class="muted small">Source: DBCY</span></div>
+	<div class="card" style="padding:0">
+	<table>
+		<thead><tr><th>Step</th><th>Title</th><th>Status</th><th class="num hide-sm">In scope</th><th class="num hide-sm">Exceptions</th><th class="hide-sm">Depends on</th></tr></thead>
+		<tbody>${state.steps.map((s) => {
+			const t = totals(s);
+			const exc = openExceptions(s.no);
+			return `<tr class="click" data-step="${s.no}"><td>DBCY-S${String(s.no).padStart(2, "0")}</td><td>${esc(s.title)}${s.no > 4 ? ' <span class="small muted">(later)</span>' : ""}</td><td>${pill(s.status)}</td>
+				<td class="num hide-sm">${t.scope || "—"}</td><td class="num hide-sm">${exc ? `<span class="diff-bad">${exc}</span>` : "0"}</td><td class="hide-sm muted">${s.deps.map((d) => "S" + String(d).padStart(2, "0")).join(", ") || "—"}</td></tr>`;
+		}).join("")}</tbody>
+	</table></div>`;
+}
+
+function guards(step) {
+	const depsOk = step.deps.every((d) => stepOf(d).status === "Accepted");
+	const backupOk = !!state.backupAt;
+	const running = state.steps.some((s) => s.status === "Running");
+	const t = totals(step);
+	const exc = openExceptions(step.no);
+	return {
+		check: running ? "Another run is in progress" : null,
+		backup: running ? "Another run is in progress" : null,
+		migrate: running ? "Another run is in progress" : !depsOk ? `Accept ${step.deps.filter((d) => stepOf(d).status !== "Accepted").map((d) => "step " + d).join(", ")} first` : !backupOk ? "Take a backup first: none in the last hour" : null,
+		reconcile: step.status === "Migrated" || step.status === "Accepted" ? null : "Migrate the step first",
+		accept: step.status !== "Migrated" ? "Only a migrated step can be accepted" : exc ? `${exc} open exception(s): resolve them or close as Accepted Loss` : t.diff ? "The difference is not 0" : null,
+	};
+}
+
+function viewStep() {
+	const s = stepOf(state.step);
+	const g = guards(s);
+	const t = totals(s);
+	const btn = (act, label, why, primary) => `<span class="btnwrap" ${why ? `data-why="${esc(why)}"` : ""}><button data-act="${act}" ${why ? "disabled" : ""} class="${primary ? "primary" : ""}">${label}</button></span>`;
+	const exc = openExceptions(s.no);
+	const defaults = state.issues.filter((i) => i.step === s.no && i.type === "Default").length;
+	const showCounts = s.status !== "Not Started";
+	let banner = "";
+	if (s.status === "Running") banner = `<div class="card"><b>Migrating…</b> <span class="muted" id="prog-label">Employees 0 / 324</span><div class="progress"><div id="prog"></div></div><span class="small muted">Committing every 500 rows. You can leave this page; you will get a notification when it ends.</span></div>`;
+	else if (s.status === "Checked") banner = `<div class="hint">Check found ${exc} problem(s) that would stop rows and ${defaults} default(s). Nothing was written. Send the readiness file to the college, or Migrate now and clear exceptions after.</div>`;
+	else if (s.status === "Migrated" && (exc || t.diff)) banner = `<div class="warn">${exc} open exception(s). Correct them in HiGrade and run Migrate again, or close them as Accepted Loss with a reason. Accept unlocks when none is open and the difference is 0.</div>`;
+	else if (s.status === "Migrated") banner = `<div class="ok">Every row is accounted for and no exception is open. Accept to unlock the next step.</div>`;
+	else if (s.status === "Accepted") banner = `<div class="ok">Accepted by ${esc(s.acceptedBy || "Implementation Lead")} on ${esc(s.acceptedOn || "15 Dec, 11:20")}${s.remark ? ` — “${esc(s.remark)}”` : ""}. Running Migrate again sets it back to Migrated.</div>`;
+	return `
+	<div class="page-head"><h1>Step ${s.no} · ${esc(s.title)}</h1>${pill(s.status)}<span class="spacer"></span>
+		<div class="btnbar">
+			${btn("check", "Check", g.check)}
+			${btn("backup", state.backupAt ? "Backup ✓ " + state.backupAt : "Take Backup", g.backup)}
+			${btn("migrate", "Migrate", g.migrate, true)}
+			${btn("reconcile", "Reconcile", g.reconcile)}
+			${btn("accept", "Accept", g.accept)}
+		</div>
+	</div>
+	${banner}
+	${s.no > 4 ? `<div class="hint">Step ${s.no} is specified in a later version of SPEC-012. Its rules are fixed in INT-012 (BR-1213 to BR-1225).</div>` : ""}
+	<div class="card">
+		<h3>Reconciliation</h3>
+		${s.entities.length ? `
+		<table>
+			<thead><tr><th>Entity</th><th class="num">In HiGrade</th><th class="num">Migrated</th><th class="num">Skipped</th><th class="num">Exceptions</th><th class="num hide-sm">Defaults</th><th class="num">Difference</th></tr></thead>
+			<tbody>${s.entities.map(([name, scope, sk, ex, df]) => {
+				const done = s.status === "Migrated" || s.status === "Accepted";
+				const openForEntity = state.issues.filter((i) => i.step === s.no && i.entity === name && i.type === "Exception" && i.status === "Open").length;
+				// Exceptions stay counted as exceptions after an Accepted Loss; only the open ones block acceptance.
+				const mig = done ? scope - sk - ex : "—";
+				const diff = done ? scope - mig - sk - ex : null;
+				const exCell = !showCounts ? "—" : !ex ? "0" : `<a href="#" data-issues="${esc(name)}" class="${openForEntity ? "diff-bad" : ""}">${ex}${openForEntity && openForEntity !== ex ? ` (${openForEntity} open)` : !openForEntity && done ? " (closed)" : ""}</a>`;
+				return `<tr><td>${esc(name)}</td><td class="num">${scope}</td><td class="num">${mig}</td><td class="num">${showCounts ? sk : "—"}</td>
+					<td class="num">${exCell}</td><td class="num hide-sm">${showCounts ? df : "—"}</td>
+					<td class="num">${diff === null ? "—" : `<span class="${diff ? "diff-bad" : "diff-ok"}">${diff}</span>`}</td></tr>`;
+			}).join("")}</tbody>
+		</table>` : `<p class="muted">No entities yet.</p>`}
+		<p class="small muted" style="margin:10px 0 0">Difference = rows in HiGrade − migrated − skipped − exceptions. It must be 0. A HEIMS record deleted by hand also counts as a difference.</p>
+	</div>
+	${s.no === 4 && s.status !== "Not Started" ? `
+	<div class="card">
+		<h3>Sample: HiGrade and HEIMS side by side</h3>
+		${table(["HiGrade row", "Field", "HiGrade", "HEIMS"], [
+			["hr_employee #44", "Name", "R. ANTONY", "R. Antony (HR-EMP-00044)"],
+			["hr_employee #44", "Joining date", "life log 2014-06-02", "2014-06-02"],
+			["hr_employee #44", "Status", "resigned", "Active (Left in step 10)"],
+			["hgp_unit_heads #3", "Department", "Computer Applications", "Computer Applications - DBCY"],
+		])}
+	</div>` : ""}
+	<div class="card">
+		<h3>Issues</h3>
+		<p><a href="#" data-issues="">${exc} open exception(s)</a> · <a href="#" data-issues-def="1">${defaults} default(s) to confirm</a> · <a href="#" data-act="download">Download readiness (Excel)</a></p>
+		<div class="grid">${f("Depends on", s.deps.map((d) => "Step " + d + " (" + stepOf(d).status + ")").join(", ") || "—")}${f("Last check", s.lastCheck || "—")}${f("Last migrate", s.lastRun || "—")}</div>
+	</div>`;
+}
+
+function viewIssues() {
+	const flt = state.issueFilter;
+	const rows = state.issues.filter((i) => (flt.step === null || i.step === flt.step) && (!flt.type || i.type === flt.type) && (!flt.status || i.status === flt.status) && (!flt.entity || i.entity === flt.entity));
+	return `
+	<div class="page-head"><h1>Migration Issue</h1><span class="spacer"></span>
+		<span class="small muted">Filters: ${flt.step !== null ? "Step " + flt.step + " · " : ""}${flt.type || "any type"} · ${flt.status || "any status"}${flt.entity ? " · " + esc(flt.entity) : ""}</span>
+		<button data-act="clearfilter">Clear filters</button></div>
+	<div class="card" style="padding:0">
+	<table>
+		<thead><tr><th>ID</th><th>Type</th><th class="hide-sm">Entity</th><th>HiGrade row</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+		<tbody>${rows.map((i) => `<tr><td>${i.id}</td><td>${pill(i.type === "Exception" ? "Failed" : "Checked").replace(/Failed|Checked/, i.type)}</td><td class="hide-sm">${esc(i.entity)}</td>
+			<td>${esc(i.src)}</td><td>${esc(i.reason)}</td><td>${i.status === "Open" ? pill("Running").replace("Running", "Open") : pill("Accepted").replace("Accepted", i.closedAs || "Closed")}</td>
+			<td>${i.type === "Exception" && i.status === "Open" && !i.waits ? `<button data-close="${i.id}">Close as Accepted Loss</button>` : i.waits ? '<span class="small muted">closes with its parent</span>' : ""}</td></tr>`).join("") || `<tr><td colspan="7" class="muted">No issues match.</td></tr>`}</tbody>
+	</table></div>
+	<p class="small muted">Normal path: the college corrects the row in HiGrade, a fresh dump is restored, and Migrate closes the exception as Loaded. Accepted Loss needs a reason and is shown in the reconciliation.</p>`;
+}
+
+function viewRuns() {
+	return `
+	<div class="page-head"><h1>Migration Run</h1></div>
+	<div class="card" style="padding:0">
+	${state.runs.length ? table(["Run", "Step", "Mode", "Status", "Started", "By", "Backup"], state.runs.slice().reverse().map((r) => [r.id, "S" + String(r.step).padStart(2, "0"), r.mode, r.status, r.at, "Implementation Lead", r.backup || "—"])) : `<p class="muted" style="padding:16px">No runs in this session yet. Open Step 4 and press Check.</p>`}
+	</div>`;
+}
+
+function addRun(step, mode, status) { const r = { id: "MRUN-" + String(state.runs.length + 1).padStart(4, "0"), step, mode, status, at: now(), backup: mode === "Migrate" ? state.backupAt && "dbcy-mig_" + state.backupAt.replace(/\D/g, "") + ".sql.gz" : null }; state.runs.push(r); return r; }
+
+function act(a) {
+	const s = stepOf(state.step);
+	if (a === "checksource") { state.source.checked = now(); toast("Source is Ready: read-only, 27 tables matched."); return render(); }
+	if (a === "export") return toast("Settings exported as JSON (connection details left out).");
+	if (a === "import") return toast("Pick a JSON file exported from another college's Source.");
+	if (a === "download") return toast("readiness-DBCY-S" + String(s.no).padStart(2, "0") + ".xlsx downloaded (exceptions and defaults with HiGrade ids).");
+	if (a === "clearfilter") { state.issueFilter = { step: null, type: null, status: null }; return render(); }
+	if (a === "check") { addRun(s.no, "Check", "Completed"); s.lastCheck = now(); if (s.status === "Not Started") s.status = "Checked"; toast("Check finished. Nothing was written."); return render(); }
+	if (a === "backup") { state.backupAt = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); toast("Site backup with files completed."); return render(); }
+	if (a === "reconcile") { toast("Reconciliation refreshed: counts re-read from the Migration Map and HEIMS."); return render(); }
+	if (a === "accept") {
+		const remark = prompt("Remark for acceptance (optional)", "Reviewed with the college office");
+		if (remark === null) return;
+		s.status = "Accepted"; s.acceptedBy = "Implementation Lead"; s.acceptedOn = now(); s.remark = remark;
+		toast("Step " + s.no + " accepted. Steps that depend on it can now run."); return render();
+	}
+	if (a === "migrate") {
+		const run = addRun(s.no, "Migrate", "Running");
+		s.status = "Running"; render();
+		let p = 0; const total = s.entities.reduce((n, e) => n + e[1], 0) || 1;
+		const h = setInterval(() => {
+			p = Math.min(total, p + Math.ceil(total / 25));
+			const bar = $("#prog"), label = $("#prog-label");
+			if (bar) bar.style.width = (100 * p / total) + "%";
+			if (label) { let acc = 0, ent = s.entities[0]; for (const e of s.entities) { if (p <= acc + e[1]) { ent = e; break; } acc += e[1]; } label.textContent = `${ent[0]} ${Math.min(ent[1], p - acc)} / ${ent[1]}`; }
+			if (p >= total) {
+				clearInterval(h); s.status = "Migrated"; s.lastRun = now(); run.status = "Completed";
+				toast(`Step ${s.no} migrated. ${openExceptions(s.no)} exception(s) to review.`); render();
+			}
+		}, 120);
+	}
+}
+
+function bind() {
+	document.querySelectorAll("[data-go]").forEach((el) => el.onclick = () => {
+		if (el.dataset.filter === "exc") state.issueFilter = { step: null, type: "Exception", status: "Open" };
+		go(el.dataset.go);
+	});
+	document.querySelectorAll("[data-step]").forEach((el) => el.onclick = () => go("step", { step: +el.dataset.step }));
+	document.querySelectorAll("[data-tab]").forEach((el) => el.onclick = () => { state.sourceTab = el.dataset.tab; render(); });
+	document.querySelectorAll("[data-act]").forEach((el) => el.onclick = (e) => { e.preventDefault(); act(el.dataset.act); });
+	document.querySelectorAll("[data-issues]").forEach((el) => el.onclick = (e) => { e.preventDefault(); go("issues", { issueFilter: { step: state.step, type: "Exception", status: "Open", entity: el.dataset.issues || null } }); });
+	document.querySelectorAll("[data-issues-def]").forEach((el) => el.onclick = (e) => { e.preventDefault(); go("issues", { issueFilter: { step: state.step, type: "Default", status: null } }); });
+	document.querySelectorAll("[data-close]").forEach((el) => el.onclick = () => {
+		const reason = prompt("Reason for accepting this loss (required)", "Staff member left in 2015; record not needed in HEIMS");
+		if (!reason) return toast("A reason is required.");
+		const issue = state.issues.find((i) => i.id === el.dataset.close);
+		issue.status = "Closed"; issue.closedAs = "Accepted Loss";
+		// Rows that waited for this one close with it, as the real app would record them as skipped dependants.
+		const key = issue.src.split(" (")[0];
+		state.issues.forEach((i) => { if (i.waits && i.reason.includes(key)) { i.status = "Closed"; i.closedAs = "Accepted Loss"; } });
+		toast(issue.id + " closed as Accepted Loss."); render();
+	});
+}
+
+render();
+</script>
+</body>
+</html>

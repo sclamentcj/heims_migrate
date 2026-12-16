@@ -1,0 +1,27 @@
+{
+ "content": null,
+ "creation": "2026-12-15 16:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Page",
+ "icon": "upload",
+ "idx": 0,
+ "modified": "2026-12-15 16:20:00.000000",
+ "modified_by": "Administrator",
+ "module": "HEIMS Migrate",
+ "name": "migration-desk",
+ "owner": "Administrator",
+ "page_name": "migration-desk",
+ "roles": [
+  {
+   "role": "Migration Manager"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
+ "script": null,
+ "standard": "Yes",
+ "style": null,
+ "system_page": 0,
+ "title": "Migration Desk"
+}

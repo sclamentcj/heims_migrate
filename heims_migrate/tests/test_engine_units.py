@@ -251,3 +251,59 @@ class TestTeaching(UnitTestCase):
 		self.assertEqual(out[75], (getdate("2024-06-01"), getdate("2025-04-30"), None))
 		self.assertEqual(out[169], (getdate("2026-06-01"), None, None))
 		self.assertEqual(out[160][2], "inside")
+
+
+class TestWorkload(UnitTestCase):
+	def test_explain_lists_every_cause(self):
+		from heims_migrate.steps.s9_workload import explain
+
+		lines = [
+			{"id": 1, "hrs": 6},
+			{"id": 2, "hrs": 4},
+			{"id": 3, "hrs": 3},
+			{"id": 4, "hrs": 2},
+			{"id": 5, "hrs": 0},
+		]
+		loaded = {
+			1: ("Migrated", "Active", 5),  # capped at the course's 5 hours
+			2: ("Migrated", "Ended", 4),  # inactive in HiGrade
+			3: ("Skipped", None, 0),  # repeated line
+			5: ("Migrated", "Active", 3),  # blank in HiGrade, the group's 3 hours
+		}
+		higrade, taken, causes = explain(lines, loaded)
+		self.assertEqual((higrade, taken), (15, 8))
+		self.assertEqual(sorted(causes.values()), [1, 2, 3, 3, 4])
+		self.assertEqual(higrade - taken, sum(causes.values()) - 2 * 3)
+
+	def test_explain_no_difference(self):
+		from heims_migrate.steps.s9_workload import explain
+
+		self.assertEqual(explain([{"id": 1, "hrs": 4}], {1: ("Migrated", "Approved", 4)}), (4, 4, {}))
+
+
+class TestFinalStatuses(UnitTestCase):
+	def test_path_walks_every_status(self):
+		from heims_migrate.steps.s10_final import TERM_PATH, YEAR_PATH, path_after
+
+		self.assertEqual(
+			path_after(TERM_PATH, "Teaching", "Closed"), ["Examination", "Result Processing", "Closed"]
+		)
+		self.assertEqual(path_after(TERM_PATH, "Planned", "Closed"), TERM_PATH[1:])
+		self.assertEqual(path_after(YEAR_PATH, "Open", "Completed"), ["In Progress", "Completed"])
+
+	def test_path_is_empty_when_there_or_past(self):
+		from heims_migrate.steps.s10_final import TERM_PATH, path_after
+
+		self.assertEqual(path_after(TERM_PATH, "Closed", "Closed"), [])
+		self.assertEqual(path_after(TERM_PATH, "Closed", "Examination"), [])
+		with self.assertRaises(ValueError):
+			path_after(TERM_PATH, "Cancelled", "Closed")
+
+	def test_every_outcome_has_an_exit_reason(self):
+		from heims_migrate.engine.settings import defaults
+		from heims_migrate.steps.s7_student import EXIT
+
+		reasons = defaults()[1]["exit_reasons"]
+		for status, reason in EXIT.values():
+			self.assertEqual(reasons.get(reason), status)
+		self.assertEqual(reasons.get("Completed"), "Completed")

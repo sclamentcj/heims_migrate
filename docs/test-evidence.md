@@ -9,7 +9,7 @@
 - Backups taken before Migrate: `20261215_143217`, `20261215_145144`, `20261215_155220`, `20261215_162643`, `20261215_164636`, `20261215_170243` (`sites/dbcy.localhost/private/backups/`).
 
 ## Execution Summary
-- Acceptance criteria: 31 (AC-1201 to AC-1231). Passed: 26; AC-1226 moved to step 10. Partly passed: 3 (AC-1203, AC-1204, AC-1209). Not run: 2 (AC-1201, AC-1202), which need the fixture database and a disposable site (`docs/test-plan.md`).
+- Acceptance criteria: 35 (AC-1201 to AC-1235). Passed: 30, including AC-1226 (moved to step 10). Partly passed: 3 (AC-1203, AC-1204, AC-1209). Not run: 2 (AC-1201, AC-1202), which need the fixture database and a disposable site (`docs/test-plan.md`).
 - Automated tests: 24 run, 24 passed (20 unit, 4 permission).
 - Step 7 was re-done on 2026-12-17 for A4 FR-1266 (every enrolment loads Active). The 4,381 non-Active enrolments were deleted with their curriculum lines and map rows (the pre-step-7 backup had been removed by Frappe's 24-hour backup cleanup), and step 7 was migrated again: MRUN-00033 created about 4,180 before RQ killed it at its 4-hour timeout (now 24 hours); it was cancelled and MRUN-00034 created the last 197 (11,800 rows, difference 0, 0 exceptions). Result: 5,432 students, each with one enrolment, all Active; 166,350 Student Curriculum rows as before; accepted again 2026-12-17.
 - Step 7 (Student record, A3) is accepted (2026-12-16). The first run (MRUN-00029) died when the machine restarted after about 3,700 enrolments; it was cancelled and MRUN-00030 loaded the rest, skipping what was committed. Step 6 was re-run first for OQ-1225 (MRUN-00026: the 7 zero-credit curriculum rows load with cooked credits) and accepted again.
@@ -50,6 +50,10 @@
 | AC-1229 registrations, term enrolments, sections | Pass | 0 registrations whose term enrolment is in another term; 0 registrations in a group of another term course; 0 term enrolments without a section or in a section of another batch; sections A 12,504 and B 2,017. 133 students placed from their yearly class (no regular group that term), as Defaults. |
 | AC-1230 one Primary, unstaffed listed, no workload refusal | Pass | 2,824 staffed groups each have exactly one live Primary; 838 groups have no assignment (unstaffed in HiGrade); 0 assignments flagged as overload; 25 inactive HiGrade lines loaded Ended; 11 Single groups with several teachers loaded Split. |
 | AC-1231 no fee, re-run unchanged | Pass | 0 Fee Demands (Fees is off on DBCY; the step's precondition refuses to run while late-enrolment billing is on). Re-run MRUN-00040: 0 created, 0 updated, 183,282 unchanged, and 0 activations, term enrolments, term courses, groups, assignments, registrations, sections or terms modified inside the run window. |
+| AC-1232 workload per teacher and term | Pass | Step 9 MRUN-00042 (Migrate): 711 teacher-term pairs, 703 Workload Summaries created (all Draft), 8 skipped (4 whose lines all loaded Ended, 4 whose only line was an accepted loss), 0 exceptions. For every summary HEIMS's `compute_load` equals the hours step 8 loaded from that teacher's HiGrade lines (0 unexplained differences). 80 differ from HiGrade's report, each explained: 70 capped at the course's hours, shared among teachers or given the group's hours where the line had none; 6 inactive lines loaded Ended; 4 repeated lines loaded once. |
+| AC-1233 past terms closed, current term open | Pass | Step 10 MRUN-00048: 15 past terms Closed (2 never-taught terms through every status), DBC-2026-27-EVEN still Teaching; 15 past years Completed, 2026-27 In Progress. 312 past activations Closed, 27 current ones Active. 13,455 past term enrolments Completed, each dated its term's end (0 dated today). 1,794 past term courses Completed with outcome Attempted (144,305 registrations Completed; 52,815 curriculum lines Attempted; 0 credits earned); 581 with an unstaffed group stay Planned and are listed, their registrations completed by the activation. |
+| AC-1234 enrolment statuses | Pass | Active 1,051, Completed 3,598, Discontinued 782, Dismissed 1, as `final_outcome` gives. Every exit has an exit reason of its own category and an exit date; 0 dated today, 0 in the future after BD-5 (MRUN-00049 corrected 33). 175 exits are "Did not return" as a Default (last yearly status in progress or completed in a non-final year). 116 batches Completed, 28 with students still enrolled stay Active. |
+| AC-1235 staff, masters, re-run | Pass | 223 former staff Left with a relieving date (15 from the setting, as a Default) and an inactive Faculty Profile; 7 not migrated in step 4 are listed; none teaches in the current term. 121 courses Inactive (BD-5: 53 shared with an active HiGrade course put back Active), 3 departments disabled, 1 version Retired, Draft versions unchanged. Re-runs: step 9 MRUN-00043 and MRUN-00050 (703 unchanged) and step 10 MRUN-00051 (8,254 unchanged), 0 created or updated. |
 | AC-1215 settings export | Pass (server) | `save_configuration` round trip (rolled back) stored only the one changed value map row and the skip rule; values equal to the shipped defaults were dropped. `export()` returns settings, value maps and skip rules only. |
 
 ## Automated Suite Output
@@ -88,6 +92,11 @@ Steps 1 to 4 ran end to end on the pilot through the real background job, with r
 
 ## Sign-off
 Draft, awaiting QA review.
+
+### Steps 9 and 10 runs (2026-12-18)
+- Step 9: Check MRUN-00041, Migrate MRUN-00042 (30 seconds), re-run MRUN-00043 unchanged; accepted.
+- Step 10: three Checks found the site has none of HEIMS's demo exit reasons and that step 7's skipped students were reported as missing; both fixed (BD-5). Migrate MRUN-00048 took 34 minutes: 8,254 changed, 906 listed, 0 exceptions. Verification found 33 exits dated in the future and 53 shared courses made Inactive; fixed (BD-5) and corrected by MRUN-00049 (86 updated). Restore points `20261218_152622` (before step 9), `20261218_153818` (before step 10) and `20261218_161410` (before the correction).
+- Step 10 accepted 2026-12-18 after the Product Owner confirmed BD-5.
 
 ### Step 8 runs
 - Accepted 2026-12-18 after the Product Owner confirmed BD-4 and accepted the 9 exceptions as loss (gaps in HiGrade data).

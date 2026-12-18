@@ -3,7 +3,7 @@
 ## 1. Metadata
 - Spec ID: SPEC-012
 - Intent ID: INT-012 (approved by the Product Owner on 2026-12-15; `heims_core/docs/intents/INT-012-higrade-data-migration.md`)
-- Status: Approved (Product Owner, 2026-12-15), amended during build. Amendment A1 (step 5, §3.6): Approved (Product Owner, 2026-12-15). Amendment A2 (step 6, §3.7): Approved (Product Owner, 2026-12-15)
+- Status: Approved (Product Owner, 2026-12-15), amended during build. Amendment A1 (step 5, §3.6): Approved (Product Owner, 2026-12-15). Amendment A2 (step 6, §3.7): Approved (Product Owner, 2026-12-15). Amendment A5 (steps 9 and 10, §3.10): Approved (Product Owner, 2026-12-18)
 - Version: 0.1 (2026-12-15)
 - Module: `heims_migrate` (separate Frappe app); target data in `heims_core` and ERPNext/HRMS
 - Target release: steps 0 to 4 proved on the pilot `hgp_dbcy`
@@ -426,6 +426,89 @@ Class coordinators become Section Coordinators.
 3. set each Programme Enrolment's final status;
 4. close the term.
 
+### 3.10 Steps 9 and 10: Workload check and final statuses (amendment A5, approved 2026-12-18)
+
+Steps 0 to 8 loaded every record in its normal working state (BR-1211). Step 9 has HEIMS work out each teacher's workload for each term and compares it with HiGrade's. Step 10 then moves past records to their real final states. It uses HEIMS's own status changes, in the order HEIMS needs.
+
+**Facts from `hgp_dbcy` and HEIMS.**
+- **HiGrade workload.** HiGrade stores no workload summary. Its "Faculty Workload" report adds up `course_allocation_line.hrs` for each staff member and term:
+  - only regular and course-based classes;
+  - inactive lines are counted too;
+  - staff who have left are left out.
+
+  On that basis, 2026-27 ODD has 61 staff and 1,327 hours.
+- **HEIMS workload.** HEIMS keeps one Workload Summary per teacher per term (`refresh_summary`). It counts only assignments that are Approved or Active. Assignments loaded as Ended add nothing.
+- **Order in HEIMS.**
+  - A term course can be completed only from Running.
+  - It can be Running only when every group has an Active Primary teacher. 838 groups have none.
+  - Completing a term course is what records the students' curriculum lines, so it must happen before the activation is completed.
+  - A Closed term accepts no completions.
+  - A year can be Completed only when all its terms are Closed.
+  - A Programme Enrolment ends through its status, with an exit reason of the matching category and a reason for the change. If no exit date is given, it is stamped with today's date.
+  - Completing an activation stamps today's date on its term enrolments.
+  - A teacher whose Faculty Profile is inactive, or whose employee record is Left, cannot have an assignment saved.
+- **Results.** HiGrade holds a result for each student, course and exam session in `hgp_exam_result`: 136,798 rows, mostly PASS, RA or AAA. There are no grades and no earned credits. HEIMS Student Curriculum has no grade field.
+- **Current period.** The current year is 2026-27 (the only active year). The current term is 2026-27 EVEN (id 48, 1 December 2026 to 31 May 2027). 2026-27 ODD ended on 30 November 2026.
+- **Former staff.** HiGrade's own marker is `hr_employee.exit_staff` (230 staff): the life log has an exit row and no active row. The exit date is `employee_life_log.end_date`. 3 such staff taught in 2026-27 ODD; none teach in EVEN.
+- **Masters.**
+  - Courses: 207 with `active` false.
+  - Departments: 3 inactive, none of them academic.
+  - Versions: 1 inactive.
+
+**FR-1275 Step 9: workload per teacher and term.** For every teacher with an Active assignment in a migrated term, step 9 has HEIMS refresh the Workload Summary through its own `refresh_summary`. Summaries stay Draft (OQ-1242).
+
+**FR-1276 Step 9: comparison.** Step 9 compares, for each teacher and term:
+- HEIMS's planned teaching load, with
+- HiGrade's report figure: line hours of regular and course-based classes, whatever the line status.
+
+A difference is accepted when it is explained by what step 8 listed:
+- inactive lines loaded as Ended;
+- hours capped at the group or course hours;
+- hours shared among Split teachers;
+- repeated lines that were skipped;
+- lines lost because the teacher has no Faculty Profile.
+
+An explained difference is a Default. A difference that nothing explains is an Exception. The step's list shows HiGrade hours, HEIMS hours, the difference and its causes.
+
+**FR-1277 Step 10: past terms finish in HEIMS's order.** A past term is any term that ended before today. For each past term, oldest first:
+1. Each term course whose groups all have a Primary teacher moves Planned → Running → Completed, with outcome **Attempted** (OQ-1236). Its groups and registrations complete with it.
+2. A term course with an unstaffed group cannot run in HEIMS. It stays as it is and is listed. Its registrations are completed by the activation (OQ-1237).
+3. Each activation moves Active → Exam Processing → Completed → Closed. Its term enrolments become Completed, dated the term's end date, not today (OQ-1238).
+4. The term moves Teaching → Examination → Result Processing → Closed. A past term with no teaching, which is still Planned, goes through every status to Closed.
+
+The current term stays Teaching, with everything in it open (OQ-1239).
+
+**FR-1278 Step 10: enrolment final status.** Each Programme Enrolment gets the status from `EnrolmentMapper.final_outcome` (A3 FR-1265 table, A4 FR-1266):
+- Completed, Discontinued or Dismissed, with the exit date from HiGrade;
+- the HEIMS exit reason mapped by OQ-1240;
+- the reason for the change: "Migrated from HiGrade: <last yearly status>".
+
+HiGrade's free-text reason stays in the enrolment's remarks. Enrolments that stay Active are not touched.
+
+**FR-1279 Step 10: years and batches.**
+- A past year whose terms are all Closed moves to Completed, through In Progress, including years with no terms (OQ-1243).
+- The current year is left as HEIMS keeps it.
+- A batch with no Active or On Leave enrolment left moves to Completed (OQ-1245).
+
+**FR-1280 Step 10: masters.**
+- A course inactive in HiGrade (`active` false) becomes Inactive (OQ-1244).
+- An inactive HiGrade department is disabled.
+- An inactive version that is Active becomes Retired, with reason "Inactive in HiGrade", through the same status flag as step 7.
+- Draft versions stay Draft.
+
+**FR-1281 Step 10: former staff.** A staff member HiGrade marks as exited (`exit_staff`) becomes Left (OQ-1241):
+- relieving date: the latest life-log end date; with none, the setting `former_staff_end_date`, as a Default;
+- the Faculty Profile is made inactive first;
+- their assignments keep their status as history.
+
+A former staff member with an Active assignment in the current term stays Active and is listed. A Left refused by HRMS (for example, someone still reports to them) is an Exception.
+
+**Not done in steps 9 and 10:**
+- **Exam results and earned credits.** OQ-1236: a later Results step would carry HiGrade's PASS, RA and AAA results, from a new intent.
+- Approving workload summaries.
+- Archiving years.
+- User accounts.
+
 ## 4. User Roles and Permissions
 | Action | Migration Manager | System Manager | Others |
 |---|---|---|---|
@@ -674,6 +757,10 @@ At the end of a run, the operator who started it gets a standard Notification Lo
 - **AC-1229** (A4) Every Course Registration's student has a Term Enrolment in that term, in the Section of their class; CA students are in A or B as in HiGrade.
 - **AC-1230** (A4) Every staffed group has exactly one Primary assignment; unstaffed groups are listed; no assignment is refused for workload limits.
 - **AC-1231** (A4) No fee is raised by step 8; a second Migrate changes nothing.
+- **AC-1232** (A5) Every teacher with an Active assignment in a migrated term has a HEIMS Workload Summary for it. Each difference from HiGrade's report is 0 or explained by step 8's listed causes; unexplained differences are 0 or closed by the Product Owner.
+- **AC-1233** (A5) Every past term is Closed and the current term is Teaching. Every past year is Completed. In past terms: activations are Closed, term enrolments Completed with the term's end date, and term courses with all groups staffed are Completed; the others are listed.
+- **AC-1234** (A5) Enrolment statuses match `final_outcome` for every student (on DBCY: Active 1,051, Completed 3,598, Discontinued 782, Dismissed 1). Every exit has a HEIMS exit reason of the right category and a HiGrade exit date. No exit date or completion date is today's date unless HiGrade says so.
+- **AC-1235** (A5) HiGrade's exited staff are Left with a relieving date and an inactive Faculty Profile, except those teaching in the current term, who are listed. HiGrade-inactive courses are Inactive, departments disabled and versions Retired. A second run of steps 9 and 10 changes nothing.
 
 ## 20. Testability Matrix
 | FR | AC | Test type |
@@ -716,6 +803,11 @@ Nothing in `heims_core` changes. The archived `mig-bk` app is not installed alon
   - A regular group with no students in HEIMS, whose class has no students that term or year, loads as a course-based group without a section, as a Default, so its faculty and hours are kept.
   - HEIMS names a group `<course>-<code>-<term code>` and the term code (ODD, EVEN) has no year. When the same course meets the same batch in a third year the name clashes, so the group code gets a number (A2, A3…), as a Default (29 groups on DBCY). A heims_core fix (put the year in the name) is proposed separately.
   - Class-coordinator handovers overlap in HiGrade; HEIMS (coordinator type Single/Single) allows no overlap. A coordination that overlaps the same person's next one ends the day before it starts, as a Default; a short one lying inside a longer one of the same person is Skipped (FR-1273, as SR-1204 does for staff groups).
+- **BD-5** (A5, taken as defaults while running steps 9 and 10 on the pilot, 2026-12-18; confirmed by the Product Owner, 2026-12-18)
+  - Exit reasons (OQ-1240): step 10 uses the exit reasons step 1 already loads from the settings (`exit_reasons`), named after the outcome: Completed, Discontinued, Dismissed, Did not return. The names in OQ-1240 ("Completed programme", "Left of own accord", "Dismissed for misconduct") are HEIMS's demo data and are not on a migrated site; creating them would duplicate step 1's reasons.
+  - Exit date in the current year: a student who left during the current year with no leaving date in HiGrade would get the year's end, a date still to come. Step 10 dates the exit at the start of the current term instead, as a Default (33 students on DBCY; 16 of them have a term enrolment in the current term, which HEIMS withdraws).
+  - Shared courses (OQ-1244): step 6 loads duplicate HiGrade courses into one HEIMS course (83 on DBCY). A HEIMS course becomes Inactive only when every HiGrade course loaded into it is inactive; otherwise it stays Active (53 courses on DBCY).
+  - Step 9 lists a teacher whose lines all loaded Ended, or were not loaded, as Skipped ("no assignment counts in HEIMS") rather than making a 0-hour summary; HEIMS itself made 4 such summaries during step 8.
 - **OQ-1201** (resolved by the Product Owner, 2026-12-15) NFR-1201 could not be met for step 4 without changing ERPNext's behaviour, which this app must not patch. Decision: restate NFR-1201 as "steps 1 to 3 under 15 minutes; step 4 under 5 seconds per employee", and keep the overnight target for all steps (SC-1206).
 - **OQ-1202** (A1, resolved 2026-12-15: recommendation accepted) Load the 2020-2021 "jan-feb" session as a term of type Other? Recommended: yes. It overlaps the Even term, but 58,300 HiGrade attendance days point at it, and a later attendance step would have nowhere to put them.
 - **OQ-1203** (A1, resolved 2026-12-15: recommendation accepted) A term that runs past its year: widen the year (recommended, FR-1242), trim the term to the year, or make it an Exception?
@@ -752,6 +844,22 @@ Nothing in `heims_core` changes. The archived `mig-bk` app is not installed alon
 - **OQ-1234** (A4, resolved 2026-12-17: recommendation accepted, step 6 follow-up) HEIMS cannot offer a course with no hours (31 courses on DBCY). Give a course with neither hours nor credits lecture hours of "default credits" × "hours per credit" (30), as a Default, and re-run step 6 (recommended)?
 - **OQ-1235** (A4, resolved 2026-12-17: recommendation accepted) Refuse to run step 8 while HEIMS would bill late term enrolments (recommended), so the migration never raises fees?
 - **Step 10 finding (for its spec):** HiGrade's exit data cannot decide "former staff" on its own: 23 of the 64 staff teaching in 2026-2027 have an exit-wizard row with no exit date, and 4 marked "resigned" still teach this year. Step 10 will need a rule that uses this year's allocations.
+- **OQ-1236** (A5, resolved 2026-12-18: recommendation accepted) Results are not migrated yet. Complete past term courses with outcome **Attempted**: curriculum lines are marked attempted and no credits are earned, so nothing is invented. A later Results step, from a new intent, would carry HiGrade's PASS, RA and AAA per course and session, and earn credits from them (recommended). The alternative is to complete with outcome Completed and award every student the course's credits now, which credits students who failed.
+- **OQ-1237** (A5, resolved 2026-12-18: recommendation accepted) HEIMS cannot run or complete a term course whose groups include an unstaffed one (838 groups). Leave such term courses Planned, listed as "unstaffed in HiGrade", and let the activation complete their registrations (recommended)? The alternative is to cancel their unstaffed groups, which would drop their registrations.
+- **OQ-1238** (A5, resolved 2026-12-18: recommendation accepted) HEIMS stamps today's date when it completes a term enrolment. Correct it afterwards to the term's end date, by saving the term enrolment with HEIMS's system flag (recommended), or leave today's date?
+- **OQ-1239** (A5, resolved 2026-12-18: recommendation accepted) Treat a term as past when it ended before the day step 10 runs: 2026-27 ODD closes, and 2026-27 EVEN stays Teaching (recommended)? The alternative is to keep the whole current year open.
+- **OQ-1240** (A5, resolved 2026-12-18: recommendation accepted) Map exits to HEIMS exit reasons:
+  - Completed → "Completed programme";
+  - discontinued → "Left of own accord";
+  - dismissed → "Dismissed for misconduct";
+  - absent, and stale or early-finished rows → a new reason "Did not return" (category Discontinued), created by the migration.
+
+  HiGrade's 221 free-text reasons stay in the remarks (recommended)?
+- **OQ-1241** (A5, resolved 2026-12-18: recommendation accepted) Former staff = HiGrade's `exit_staff` (230). Relieving date = their latest life-log end date, else `former_staff_end_date` as a Default. Keep anyone with an Active assignment in the current term Active, and list them (recommended)?
+- **OQ-1242** (A5, resolved 2026-12-18: recommendation accepted) Step 9 compares with HiGrade's report rule: all line statuses, regular and course-based classes, by term. It leaves summaries Draft for the college to review and approve (recommended)?
+- **OQ-1243** (A5, resolved 2026-12-18: recommendation accepted) Move years with no terms (2011-12 to 2019-20) to Completed, so that only the current year is open (recommended)?
+- **OQ-1244** (A5, resolved 2026-12-18: recommendation accepted) A course is inactive when HiGrade's `active` is false (207), ignoring the second flag `active_course` (recommended)?
+- **OQ-1245** (A5, resolved 2026-12-18: recommendation accepted) A batch moves to Completed when none of its enrolments is Active or On Leave after step 10 (recommended)?
 
 ## 27. Out of Scope
 Steps 5 to 10 (later versions of this spec), user accounts, and everything in INT-012 §10.

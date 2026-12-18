@@ -12,8 +12,8 @@ STEPS = [
 	{"no": 6, "title": "Programme", "depends": [3, 5], "module": "heims_migrate.steps.s6_programme"},
 	{"no": 7, "title": "Student record", "depends": [1, 6], "module": "heims_migrate.steps.s7_student"},
 	{"no": 8, "title": "Teaching history", "depends": [4, 7], "module": "heims_migrate.steps.s8_teaching"},
-	{"no": 9, "title": "Workload check", "depends": [8], "module": None},
-	{"no": 10, "title": "Final statuses", "depends": [9], "module": None},
+	{"no": 9, "title": "Workload check", "depends": [8], "module": "heims_migrate.steps.s9_workload"},
+	{"no": 10, "title": "Final statuses", "depends": [9], "module": "heims_migrate.steps.s10_final"},
 ]
 
 

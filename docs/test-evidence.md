@@ -9,7 +9,7 @@
 - Backups taken before Migrate: `20261215_143217`, `20261215_145144`, `20261215_155220`, `20261215_162643`, `20261215_164636`, `20261215_170243` (`sites/dbcy.localhost/private/backups/`).
 
 ## Execution Summary
-- Acceptance criteria: 35 (AC-1201 to AC-1235). Passed: 30, including AC-1226 (moved to step 10). Partly passed: 3 (AC-1203, AC-1204, AC-1209). Not run: 2 (AC-1201, AC-1202), which need the fixture database and a disposable site (`docs/test-plan.md`).
+- Acceptance criteria: 35 (AC-1201 to AC-1235). Passed: 33, including AC-1226 (moved to step 10). Partly passed: 2 (AC-1204, AC-1209), whose remaining cases need Migrate on a disposable site (`docs/test-plan.md`).
 - Automated tests: 24 run, 24 passed (20 unit, 4 permission).
 - Step 7 was re-done on 2026-12-17 for A4 FR-1266 (every enrolment loads Active). The 4,381 non-Active enrolments were deleted with their curriculum lines and map rows (the pre-step-7 backup had been removed by Frappe's 24-hour backup cleanup), and step 7 was migrated again: MRUN-00033 created about 4,180 before RQ killed it at its 4-hour timeout (now 24 hours); it was cancelled and MRUN-00034 created the last 197 (11,800 rows, difference 0, 0 exceptions). Result: 5,432 students, each with one enrolment, all Active; 166,350 Student Curriculum rows as before; accepted again 2026-12-17.
 - Step 7 (Student record, A3) is accepted (2026-12-16). The first run (MRUN-00029) died when the machine restarted after about 3,700 enrolments; it was cancelled and MRUN-00030 loaded the rest, skipping what was committed. Step 6 was re-run first for OQ-1225 (MRUN-00026: the 7 zero-credit curriculum rows load with cooked credits) and accepted again.
@@ -19,9 +19,9 @@
 ## Results
 | TC / AC | Result | Evidence |
 |---|---|---|
-| AC-1201 writer account refused | Not run | The writer account's password was not used (credentials are not read). The read-only check itself passed: Check Source reported "The account can only read" for `heims_migrate_ro`. |
-| AC-1202 missing column | Not run | Needs a test dump without a column. Check Source on `hgp_dbcy` reported all 32 tables used by steps 1 to 4 present with every column. |
-| AC-1203 Check writes nothing in HEIMS | Partly | Check of steps 1 to 4 ran before any Migrate (MRUN-00001 to 00005), and the Migrate runs that followed reported every row as "created", none as "unchanged" or adopted from a Check. Employee and Unit counts were 0 after the Checks. A before/after count of every target DocType was not taken. |
+| AC-1201 writer account refused | Pass | `test_fixture.py` on `test.localhost` against `hgp13_mini` (2026-12-18): with `hgmini_rw` Check Source is Not Ready ("Refused: the account can change …") and Check and Migrate of steps 1 to 10 are refused; with `hgmini_ro` it is Ready. On the pilot, `heims_migrate_ro` was Ready. |
+| AC-1202 missing column | Pass | `test_fixture.py`: with step 3 reading a column the fixture lacks, Check Source lists "hr_department: missing_in_fixture", is Not Ready, and step 3 Check and Migrate are refused. |
+| AC-1203 Check writes nothing in HEIMS | Pass | `test_fixture.py`: Check of steps 1 to 4 on the fixture leaves the count of every HEIMS DocType steps 1 to 4 write unchanged; the fixture's district without a state and department cycle are listed as Exceptions. On the pilot, the Migrate runs after the Checks (MRUN-00001 to 00005) reported every row as created, none adopted from a Check. |
 | AC-1204 Migrate refused (busy, backup, dependency) | Partly | During MRUN-00013, `migrate_problem(DBCY-S03)` returned "Run MRUN-00013 is still in progress". Before Check Source, step 1 reported "Run Check Source first: the source is not Ready". The backup rule ("no site backup from the last hour") was not triggered: a fresh backup was taken before each Migrate. Dependency refusal was not observed directly. |
 | AC-1205 one Map row per source row, difference 0 | Pass | Steps 1 to 4: difference 0 in every entity. Step 3 Map: 48 `hr_department`, 72 `org_unit`, 13 `org_category`, all Migrated. Step 4 Map: 324 `hr_employee` (316 Migrated, 8 Exception), 215 faculty (205/10), 14 unit heads (10/4), 1 principal, 237 memberships (235/2). |
 | AC-1206 re-run writes nothing | Pass | Re-runs: step 1 MRUN-00007 (1,147 unchanged, 23 s), step 3 MRUN-00010 (133 unchanged, 3 s), step 4 MRUN-00014 (767 unchanged, 28 s). During MRUN-00014, 0 records of Employee, Faculty Profile, Unit, Department, Group, Group Member, District, City, Designation, Company, Campus and the appointment DocTypes had `modified` inside the run window. |
@@ -84,7 +84,7 @@ Performance against NFR-1201 as amended by OQ-1201: steps 1 to 3 took about 1.5 
 5. Long entities showed no progress between commits; the run now sends live progress every 25 rows.
 
 ## Untested / Deferred Items
-- AC-1201 and AC-1202 need the fixture database and a disposable site (TASK-1213, `docs/test-plan.md`). Residual risk: the writer-account refusal and the missing-column refusal are reviewed in code only.
+- Migrate against the fixture (TC-1204 backup and dependency refusals, TC-1207, TC-1208, the cycle of TC-1212) needs a disposable site, which needs the MariaDB root password (`bench new-site`, owner only).
 - Live progress through socket.io was not seen in the automated browser (its socket connection failed); the page fell back to polling.
 
 ## Coverage Statement

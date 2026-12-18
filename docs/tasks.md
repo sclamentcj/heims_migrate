@@ -224,6 +224,7 @@ The tests named here (TC-12xx) are described in the test plan written with TASK-
 ## EPIC 09 — Deployment / Operations
 
 ### TASK-1213 — Test plan and fixture
+- Status (2026-12-18): fixture `tests/fixtures/hgp13_mini.sql` generated from the layout of every built step with the five defects, plus fixture-only accounts (`hgp13_mini_roles.sql`); `tests/test_fixture.py` passes 5 tests on `test.localhost` (AC-1201 to AC-1203). Migrate tests on the fixture wait for a disposable site.
 - Objective: TC-1201 to TC-1216 written down; the fixture extended to every table of steps 1 to 4, with deliberate defects (missing date of birth, duplicate code, overlap, cycle).
 - Requirements: SPEC §20.
 - Dependencies: TASK-1203 (can start alongside the engine).

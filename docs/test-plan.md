@@ -9,20 +9,32 @@
 Three layers, as PLAN-012 §11 sets out:
 1. **Unit** (`heims_migrate/tests/test_engine_units.py`): pure engine code, no HiGrade and no HEIMS data. Safe on any site.
 2. **Permission** (`heims_migrate/tests/test_permissions.py`): every whitelisted method refuses the wrong role before it touches data. Test users are rolled back. Safe on any site, including one with a live migration.
-3. **Integration** (to be written): Check and Migrate of steps 1 to 4 against the fixture database `hgp13_mini`, on a **disposable** HEIMS site. Migrate commits every 500 rows, so these tests cannot run on a site whose data matters.
+3. **Integration** (`heims_migrate/tests/test_fixture.py`, Check Source and Check written; Migrate still to write): steps 1 to 4 against the fixture database `hgp13_mini`. Check runs commit only their own run records, which each test removes, so the Check tests run on a scratch site such as `test.localhost`. Migrate commits HEIMS records every 500 rows, so its tests need a **disposable** site.
 
 The pilot on `hgp_dbcy` (TASK-1214) is evidence for the counts and timings, not a substitute for the integration tests: it cannot change source data, so it cannot prove AC-1207 or the re-open path of AC-1208.
 
-### What the integration layer needs (not yet available)
-- A fixture database `hgp13_mini` in the `hg-dev-db` container: the schema of the 32 tables read by steps 1 to 4 (from `pg_dump --schema-only` of `hgp_dbcy`), with a few synthetic rows each and these deliberate defects: an employee without a date of birth, two departments with the same code, an overlapping head appointment, a department parent cycle, a district without a state. Two accounts: read-only and writer.
+### Fixture
+`heims_migrate/tests/fixtures/hgp13_mini.sql` holds every table and column the built steps read (`registry.layout()`, 53 tables plus `ir_module_module`), typed as in HiGrade 13, with invented rows in the 32 tables of steps 1 to 4 and these deliberate defects: employee #4 has no date of birth, departments #2 and #6 share a code, unit head #6 overlaps #1, departments #7 and #8 are each other's parent, district #3 has no state. Tables of steps 5 to 10 are empty. `hgp13_mini_roles.sql` creates two fixture-only accounts, `hgmini_ro` (read) and `hgmini_rw` (read and write), with a password passed in, never stored. Load it into the `hg-dev-db` container:
+
+```bash
+export HEIMS_MIGRATE_PG_PASSWORD="$(openssl rand -hex 12)"   # keep it for the test run
+docker exec -i hg-dev-db psql -U odoo -d postgres -c "create database hgp13_mini"   # once
+docker exec -i hg-dev-db psql -U odoo -d hgp13_mini -q -o /dev/null -v ON_ERROR_STOP=1 < heims_migrate/tests/fixtures/hgp13_mini.sql
+docker exec -i hg-dev-db psql -U odoo -d hgp13_mini -q -v ON_ERROR_STOP=1 -v pw="$HEIMS_MIGRATE_PG_PASSWORD" < heims_migrate/tests/fixtures/hgp13_mini_roles.sql
+HEIMS_MIGRATE_PG_PASSWORD=... bench --site test.localhost run-tests --app heims_migrate --module heims_migrate.tests.test_fixture
+```
+
+The tests read `HEIMS_MIGRATE_PG_HOST` (default `localhost`), `_PORT` (`5000`), `_DB` (`hgp13_mini`), `_READER`, `_WRITER` and `_PASSWORD`; without the password they are skipped. When a step starts reading a new table or column, add it to the file by hand, typed as in HiGrade: Check Source on the fixture compares against every built step's layout, so `test_reader_is_ready` fails until it is there.
+
+### Still needed for the Migrate tests
 - A disposable site with erpnext, hrms, payments, heims_core and heims_migrate, and the demo seed's Institution. Creating it needs the MariaDB root password, which only the owner can enter (`bench new-site`).
 
 ## Test Cases
 | TC | Requirement / AC | Layer | Steps | Expected | Status |
 |---|---|---|---|---|---|
-| TC-1201 | AC-1201, FR-1202 | Integration | Point a Source at the fixture's writer account; Check Source. | Not Ready, "Refused: the account can change … table(s)"; every step's Check and Migrate refused. | To write |
-| TC-1202 | AC-1202 | Integration | Drop one column read by step 3 from a copy of the fixture; Check Source. | The column is listed; step 3 Check and Migrate refused. | To write |
-| TC-1203 | AC-1203, FR-1205 | Integration | Count every target DocType; Check steps 1 to 4; count again. | Counts equal; only Migration Run and Migration Issue rows added. | To write |
+| TC-1201 | AC-1201, FR-1202 | Integration | Point a Source at the fixture's writer account; Check Source. | Not Ready, "Refused: the account can change … table(s)"; every step's Check and Migrate refused. | Pass (`test_writer_is_refused_and_no_step_runs`) |
+| TC-1202 | AC-1202 | Integration | Make step 3 read a column the fixture lacks; Check Source. | The column is listed; step 3 Check and Migrate refused. | Pass (`test_missing_column_is_listed_and_step_3_refused`) |
+| TC-1203 | AC-1203, FR-1205 | Integration | Count every target DocType; Check steps 1 to 4; count again. | Counts equal; only Migration Run and Migration Issue rows added. | Pass (`test_check_writes_nothing_in_heims`) |
 | TC-1204 | AC-1204, FR-1206 | Integration | Try Migrate with no recent backup, with a run active, with the dependency not Accepted. | Each refused with its reason. | To write (busy case seen on the pilot) |
 | TC-1205 | AC-1205, FR-1207 | Integration | Migrate steps 1 to 4. | One Map row per in-scope row; difference 0. | To write (pilot: pass) |
 | TC-1206 | AC-1206, FR-1208 | Integration | Migrate twice. | Second run: all unchanged; no `modified` change in HEIMS. | To write (pilot: pass) |

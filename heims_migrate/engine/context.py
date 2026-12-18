@@ -79,9 +79,11 @@ class Context:
 		return name
 
 	def remember(self, source_table, source_id, target_name):
-		self._targets.setdefault(source_table, mapmap.targets(self.source, source_table))[str(source_id)] = (
-			target_name
-		)
+		# Not setdefault(table, mapmap.targets(...)): its argument is evaluated on every call, which re-read the whole
+		# map after each created row and made long steps quadratic (step 8, 2026-12-17).
+		if source_table not in self._targets:
+			self._targets[source_table] = mapmap.targets(self.source, source_table)
+		self._targets[source_table][str(source_id)] = target_name
 
 	# ---------------------------------------------------------------- defaults
 

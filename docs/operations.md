@@ -62,6 +62,15 @@ Step 4 is slow by design of ERPNext: every Employee save clears the whole site c
 - **A run was cancelled or failed half-way:** Migrate again. Committed rows are recognised; the rest load.
 - **The site must go back:** restore the backup the run names (`Migration Run` → backup file):
   `bench --site <site> restore sites/<site>/private/backups/<file>-database.sql.gz`
+- **Keep restore points out of the backups folder.** Every new Frappe backup deletes the site's backups older than
+  24 hours (`keep_backups_for_hours`). Before a step whose backup you may need later (step 7 or 8 above all), copy its
+  backup to `sites/<site>/private/restore-points/`. On the pilot, the backup taken before step 7 was lost this way
+  (2026-12-17).
+- **Enrolments loaded with final statuses (pilot only, before A4):** HEIMS never lets a Completed enrolment return to
+  Active, so these enrolments were deleted, along with their Student Curriculum lines and map rows, and step 7 was
+  migrated again (OQ-1226, Product Owner 2026-12-17). Colleges migrated after A4 never need this.
+- **Running a step from a shell:** the worker must be running (`bench start`, or `bench worker` with both Redis
+  servers). Frappe refuses new jobs on a queue that already holds 700 or more.
 
 ## Background Job Monitoring
 Runs are background jobs on the `long` queue (`heims_migrate.engine.runner.execute`). The *Migration Run* list shows each run's status, rows done, summary and error.

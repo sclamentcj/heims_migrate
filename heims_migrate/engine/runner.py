@@ -49,7 +49,9 @@ def start(step_name, mode):
 	job = frappe.enqueue(
 		"heims_migrate.engine.runner.execute",
 		queue="long",
-		timeout=4 * 3600,
+		# Steps 7 and 8 run for hours on a large college; RQ hard-kills a job at its timeout and leaves the run
+		# Running (MRUN-00033 died at 4 hours, 200 enrolments from the end).
+		timeout=24 * 3600,
 		run=run.name,
 		job_id=f"heims_migrate::{run.name}",
 		enqueue_after_commit=True,

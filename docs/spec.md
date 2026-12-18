@@ -238,7 +238,7 @@ Step 6 depends on steps 3 (academic departments) and 5. It loads every row, acti
 - department: the course's Unit Department; with no department (DBCY: 105) or a non-academic one, the department of the programme whose curriculum uses it, as a Default; otherwise an Exception;
 - course type from `course_type` (theory → Theory, practical → Practical, theory_cum_practical → Theory with Practical, project_work → Project, internship → Internship, field_work → Field Work);
 - course category = the HEIMS Course Category made from the course's HiGrade category (FR-1249); a course with none (DBCY: 81, one of them in a curriculum) gets the setting `default_course_category` (default "Core") as a Default;
-- lecture, tutorial and practical hours from HiGrade; with none, lecture hours = credits × `hours_per_credit` as a Default (BR-1218); with neither hours nor credits, loaded with no hours as a Default (OQ-1208);
+- lecture, tutorial and practical hours from HiGrade; with none, lecture hours = credits × `hours_per_credit` as a Default (BR-1218); with neither hours nor credits, lecture hours = `default_credits` × `hours_per_credit` as a Default (OQ-1208, amended by OQ-1234);
 - a Practical course gets exam hours from the setting `practical_exam_hours` (default 3) as a Default, because HEIMS requires them and HiGrade has none;
 - status **Active** for every course, because HEIMS adds only Active courses to a curriculum; step 10 sets HiGrade-inactive courses Inactive (BR-1211);
 - introduction and closure years from `start_year`, `end_year`.
@@ -336,6 +336,95 @@ HEIMS rules that shape the step:
 - HEIMS creates the Student Curriculum rows; step 7 does not change them (results are a later step).
 
 **Not loaded in step 7** (OQ-1217): HiGrade fields that HEIMS has no place for: university register number (`register_nb`, 5,310 students), reservation category (`caste_id`), religion, Aadhaar, EMIS, UMIS, ABC id, blood group, mother tongue, bank details, alumni and certificate records. Also not loaded here: per-student course lists (`hgp_student_curriculum`) and course-section membership (`academic_bound_class_student`), which belong to step 8.
+
+### 3.9 Step 8: Teaching history (amendment A4, approved 2026-12-17)
+
+Step 8 depends on steps 4 (staff), 5 (terms) and 7 (batches, sections, enrolments). For each HiGrade semester that has teaching, oldest first, it loads:
+- the batches active in the term and each student's term enrolment;
+- the courses offered and their teaching groups;
+- the faculty who taught them;
+- each student's registration in their groups.
+
+Class coordinators become Section Coordinators.
+
+**Facts from `hgp_dbcy`.**
+- **Where history exists.**
+  - Teaching history exists only from 2020-21 (14 semesters to 2026-27 EVEN); 2011-12 to 2019-20 have none.
+  - Per semester: about 200 to 750 teaching groups and 10,000 to 33,000 student rows.
+- **Courses offered and groups.**
+  - Courses offered per semester: `academic_term`, 4,318 rows. 81 course-and-semester pairs are repeated, mostly in 2024-25 ODD; 1,577 offerings have no group.
+  - Teaching groups: `staff_course_allocation`, 4,443 rows: regular 3,302, course_base 424, mentoring 365, addon_based 217, group_base 135. Each regular group has one class, so one section.
+  - 861 regular groups have no faculty, mostly 2023-24 EVEN, 2024-25 ODD and 2026-27 ODD.
+- **Faculty.** `course_allocation_line`, 4,166 rows: 173 staff, with hours and a primary flag; 366 groups have two or more teachers.
+- **Students in groups.** `academic_bound_class_student`, 183,743 rows: regular 139,938, course_base 22,477; 5,799 are inactive and 253 pairs are repeated.
+- **Class coordinators.** `academic_class_teacher`, 116 rows, 2022-23 to 2026-27, with dates.
+
+**HEIMS rules that shape the step.**
+- A batch can be activated for a term only while the term is Registration Open or Teaching.
+- A student gets a Term Enrolment only while their Programme Enrolment is **Active**. A Completed enrolment can never return to Active.
+- A Teaching Assignment needs an Active employee with an active Faculty Profile, and dates inside the term.
+- A Term Course needs a course with hours. An audience row needs the course in the batch's curriculum and an activation at that level.
+- Course Registrations and assignments check registration windows, seat quotas, prerequisites and workload limits. HEIMS's own `system` and `ignore_window` flags skip them, as its bulk services do.
+- Inserting a Course Registration as Registered marks the student's curriculum line Registered.
+
+**FR-1266 Step 7 loads enrolments Active** (amends A3 FR-1265; OQ-1226). Every Programme Enrolment loads **Active**. Step 10 sets the status from the student's last yearly row (the FR-1265 table: Completed, Discontinued, Dismissed, with exit reason and date), after their history is in. This applies BR-1211 to enrolments as it already applies to staff, years and terms.
+
+**FR-1267 Terms.** Each HEIMS term that has HiGrade teaching moves Planned → Registration Open → Teaching before its records load. Step 10 moves past terms to Closed (OQ-1228). Terms with no teaching stay Planned.
+
+**FR-1268 Batch activations and term enrolments.**
+- For each (batch, term) whose students sit in regular or course-based groups of that term, one Academic Batch Term Activation:
+  - level = semester of study: year of study from the group's class, ODD → 2y−1, EVEN → 2y; Annual programmes use the year;
+  - inserted at Registration Open with HEIMS's `ignore_window` flag, then saved Active.
+- Each such student gets one Term Enrolment:
+  - Enrolled, at that level, in the Section of their regular group's class (CA: A or B), dated at the term start.
+
+**FR-1269 Term Courses.**
+- One Term Course per HEIMS term and course, at the college campus. Repeated HiGrade offerings become one, and the extra rows are listed (OQ-1229).
+- Audience rows go to the batches whose students take it, with the level, section and enrolment method of the batch's curriculum line.
+- A batch whose version's curriculum does not hold the course gets no audience row: its students are still registered, and this is listed as a Default (OQ-1232).
+- Status Planned, moved by HEIMS when its groups are staffed.
+
+**FR-1270 Teaching Groups.**
+- One per HiGrade regular or course-based group.
+- Group code: the section letter for a regular group; G1, G2… in order for the course-based groups of a course.
+- Workload type from HiGrade (Regular → Single, Split, Combined).
+- Lecture hours per week = HiGrade hours, capped at the course's hours as a Default.
+- Section rows from the group's classes.
+- A second group for the same term, course and class (HiGrade twins from repeated offerings) is skipped and listed (OQ-1229).
+
+**FR-1271 Teaching Assignments** (BR-1220).
+- Each active HiGrade faculty line becomes a Teaching Assignment, Active, with the term's dates and HEIMS's `system` flag (no workload approval or cap):
+  - the first primary line is Primary, the others Co-teacher;
+  - hours from the line, else the group's;
+  - a Single group with several teachers becomes Split, and hours are scaled so they add up to the group's, both as Defaults (OQ-1230).
+- An inactive line (a replaced teacher) loads as Ended.
+- A group with no faculty loads without an assignment and is listed as "unstaffed" (OQ-1231).
+- A teacher who is not Faculty (no Faculty Profile) is an Exception.
+
+**FR-1272 Course Registrations.**
+- Each student row of a regular or course-based group becomes a Course Registration in that group's Term Course and Teaching Group:
+  - attempt Regular, status Registered;
+  - HEIMS's `system` and `ignore_prerequisites` flags.
+- An inactive HiGrade row becomes Dropped with reason "Inactive in HiGrade" (OQ-1233).
+- A repeated (group, student) pair loads once.
+
+**FR-1273 Section Coordinators** (BR-1223).
+- Each `academic_class_teacher` row becomes a coordinator row, with the row's dates, on the Section of the batch whose students sat in that class that year (from their yearly history).
+
+**FR-1274 Preconditions.** Check refuses step 8 while HEIMS would bill students for late term enrolment (Fee Settings `fee_auto_bill_late_enrolment` on with Fees enabled), so that the migration never raises fees (OQ-1235).
+
+**Not loaded in step 8:**
+- mentoring groups (365; a later Mentoring step);
+- add-on groups (217; out of scope, BR-1219);
+- group_base groups (135; skipped and listed, BR-1219);
+- attendance, grades and the timetable;
+- elective registration forms (`course_register_student`, already reflected in the group rows).
+
+**Step 10 (recorded here for its spec).** Step 10 finishes each past term in the order HEIMS needs:
+1. complete its Term Courses;
+2. complete, then close, its activations;
+3. set each Programme Enrolment's final status;
+4. close the term.
 
 ## 4. User Roles and Permissions
 | Action | Migration Manager | System Manager | Others |
@@ -581,6 +670,10 @@ At the end of a run, the operator who started it gets a standard Notification Lo
 - **AC-1225** (A3) Batch codes follow `<PROGRAMME>-<YEAR>`, with a version suffix only where one programme and year hold two versions; CA batches have Sections A and B, other batches Section A.
 - **AC-1226** (A3) Enrolment statuses follow the FR-1265 table; every exit status has an Exit Reason of its category and an exit date.
 - **AC-1227** (A3) Students without a roll number get `MIG-<id>` and are listed; brothers and sisters are not loaded as guardians; a second Migrate changes nothing.
+- **AC-1228** (A4) On `hgp_dbcy`, step 8 accounts for every regular and course-based group, faculty line, student row and class-teacher row of 2020-21 to 2026-27 as migrated, skipped or exception, difference 0.
+- **AC-1229** (A4) Every Course Registration's student has a Term Enrolment in that term, in the Section of their class; CA students are in A or B as in HiGrade.
+- **AC-1230** (A4) Every staffed group has exactly one Primary assignment; unstaffed groups are listed; no assignment is refused for workload limits.
+- **AC-1231** (A4) No fee is raised by step 8; a second Migrate changes nothing.
 
 ## 20. Testability Matrix
 | FR | AC | Test type |
@@ -619,6 +712,10 @@ Nothing in `heims_core` changes. The archived `mig-bk` app is not installed alon
 - **BD-1** (confirmed by the Product Owner, 2026-12-15) Migrate runs as the operator and therefore needs System Manager as well as Migration Manager. This avoids a special migration user and `ignore_permissions`.
 - **BD-2** (confirmed by the Product Owner, 2026-12-15) Steps 1 to 4 load reference values only when used by in-scope records, except divisions, disciplines and degrees, which load in full because they are small.
 - **BD-3** (A2, taken as a default while building step 6; confirmed by the Product Owner, 2026-12-15) Rules the spec did not state: a course with no course type in HiGrade (226 on DBCY) loads as Theory, as a Default; the levels of an Annual programme are named "Year n" with expected term type Any (Semester programmes use "Semester n", Odd/Even); a programme with no duration but with semesters gets semesters ÷ 2 years, as a Default (not used on DBCY); a credit pair with zero credits that no curriculum uses is Skipped (42 on DBCY).
+- **BD-4** (A4, taken as defaults while running step 8 on the pilot; confirmed by the Product Owner, 2026-12-18)
+  - A regular group with no students in HEIMS, whose class has no students that term or year, loads as a course-based group without a section, as a Default, so its faculty and hours are kept.
+  - HEIMS names a group `<course>-<code>-<term code>` and the term code (ODD, EVEN) has no year. When the same course meets the same batch in a third year the name clashes, so the group code gets a number (A2, A3…), as a Default (29 groups on DBCY). A heims_core fix (put the year in the name) is proposed separately.
+  - Class-coordinator handovers overlap in HiGrade; HEIMS (coordinator type Single/Single) allows no overlap. A coordination that overlaps the same person's next one ends the day before it starts, as a Default; a short one lying inside a longer one of the same person is Skipped (FR-1273, as SR-1204 does for staff groups).
 - **OQ-1201** (resolved by the Product Owner, 2026-12-15) NFR-1201 could not be met for step 4 without changing ERPNext's behaviour, which this app must not patch. Decision: restate NFR-1201 as "steps 1 to 3 under 15 minutes; step 4 under 5 seconds per employee", and keep the overnight target for all steps (SC-1206).
 - **OQ-1202** (A1, resolved 2026-12-15: recommendation accepted) Load the 2020-2021 "jan-feb" session as a term of type Other? Recommended: yes. It overlaps the Even term, but 58,300 HiGrade attendance days point at it, and a later attendance step would have nowhere to put them.
 - **OQ-1203** (A1, resolved 2026-12-15: recommendation accepted) A term that runs past its year: widen the year (recommended, FR-1242), trim the term to the year, or make it an Exception?
@@ -644,6 +741,16 @@ Nothing in `heims_core` changes. The archived `mig-bk` app is not installed alon
 - **OQ-1223** (A3, resolved 2026-12-15: recommendation accepted) Skip the 284 records with no programme, no batch, no roll number and no history, registered or not (recommended: there is nothing to enrol them in), instead of BR-1214's Exception for the registered ones?
 - **OQ-1224** (A3, resolved 2026-12-15: recommendation accepted) Missing date of birth: 1 June of (intake year − 18), as a Default (recommended; HEIMS requires a date and checks the minimum age). Missing gender (1 student): an Exception for the college, because it cannot be derived (recommended)?
 - **OQ-1225** (A3, resolved 2026-12-15: recommendation accepted, applied in MRUN-00026; setting `default_credits`) Apply cooked values to step 6's 8 zero-credit rows, now closed as Accepted Loss: credits from the same course in another version, else the course's hours ÷ hours per credit, else the setting "default credits" (2), as a Default; then re-migrate step 6 (recommended). The 96 committees and clubs stay out: they are not courses.
+- **OQ-1226** (A4, resolved 2026-12-17: recommendation accepted) Step 7 loaded enrolments with their final statuses, and HEIMS records term history only for an Active enrolment (3,598 are Completed, which can never return to Active). Recommended: load every enrolment Active (FR-1266) and set final statuses in step 10. On the pilot, restore the backup taken just before step 7 (`20261215_175211`, taken after step 6 was accepted again) and migrate step 7 again (about 4 hours). Alternatives: keep step 7 as loaded and load term history only for the 1,051 Active students (history of everyone else is lost); or change statuses outside HEIMS's API (not recommended). *Carried out 2026-12-17 differently:* that backup was deleted by Frappe's 24-hour backup cleanup before it was restored. The Product Owner chose instead to delete the 4,381 non-Active enrolments (with their Student Curriculum lines and map rows) and migrate step 7 again; students, batches, sections and version activations stayed as accepted. The state before the reset is kept in `restore-points/20261217_100417`.
+- **OQ-1227** (A4, resolved 2026-12-17: recommendation accepted) Load the full teaching history, 2020-21 to 2026-27, including about 162,000 Course Registrations (recommended, INT-012 goal 4)? A registration costs HEIMS work (group strength, curriculum line), so the first two semesters will be timed; if the projected time is beyond an overnight run, this comes back with options before the rest runs.
+- **OQ-1228** (A4, resolved 2026-12-17: recommendation accepted) Leave terms at Teaching in step 8 and close past terms in step 10 (recommended: HEIMS refuses changes to a closed term, and step 10 needs them open to complete courses and set final statuses in order)?
+- **OQ-1229** (A4, resolved 2026-12-17: recommendation accepted) Repeated HiGrade offerings (81 pairs) become one Term Course, and twin groups for the same term, course and class become one Teaching Group, the extras listed (recommended)?
+- **OQ-1230** (A4, resolved 2026-12-17: recommendation accepted) A Single group with several teachers becomes Split, with hours scaled to the group's and the first primary as Primary (recommended, cooked values), or an Exception?
+- **OQ-1231** (A4, resolved 2026-12-17: recommendation accepted) The 861 unstaffed groups load without a teacher and are listed (recommended, BR-1220)?
+- **OQ-1232** (A4, resolved 2026-12-17: recommendation accepted) A course a batch takes that is not in its version's curriculum (common for students given a cooked version): offer it without that batch's audience row and register the students anyway, listed as a Default (recommended); or turn on "allow additional courses" in the college's Academic Settings?
+- **OQ-1233** (A4, resolved 2026-12-17: recommendation accepted) Inactive student rows in a group (5,799): Course Registration Dropped, reason "Inactive in HiGrade" (recommended), or not loaded?
+- **OQ-1234** (A4, resolved 2026-12-17: recommendation accepted, step 6 follow-up) HEIMS cannot offer a course with no hours (31 courses on DBCY). Give a course with neither hours nor credits lecture hours of "default credits" × "hours per credit" (30), as a Default, and re-run step 6 (recommended)?
+- **OQ-1235** (A4, resolved 2026-12-17: recommendation accepted) Refuse to run step 8 while HEIMS would bill late term enrolments (recommended), so the migration never raises fees?
 - **Step 10 finding (for its spec):** HiGrade's exit data cannot decide "former staff" on its own: 23 of the 64 staff teaching in 2026-2027 have an exit-wizard row with no exit date, and 4 marked "resigned" still teach this year. Step 10 will need a rule that uses this year's allocations.
 
 ## 27. Out of Scope

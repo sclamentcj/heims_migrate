@@ -77,8 +77,19 @@ def built_problem(step_doc):
 	return None
 
 
+def precondition_problem(step_doc):
+	if not registry.is_built(step_doc.step_no):
+		return None
+	return registry.precondition(step_doc.step_no, frappe.get_doc("Migration Source", step_doc.source))
+
+
 def check_problem(step_doc):
-	return built_problem(step_doc) or source_problem(step_doc.source) or busy_problem()
+	return (
+		built_problem(step_doc)
+		or source_problem(step_doc.source)
+		or busy_problem()
+		or precondition_problem(step_doc)
+	)
 
 
 def migrate_problem(step_doc):
@@ -89,6 +100,7 @@ def migrate_problem(step_doc):
 		or source_problem(step_doc.source)
 		or busy_problem()
 		or dependency_problem(step_doc)
+		or precondition_problem(step_doc)
 		or backup_problem()
 	)
 

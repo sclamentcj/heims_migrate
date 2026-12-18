@@ -746,7 +746,7 @@ class EnrolmentMapper(Mapper):
 	source_table = STUDENT
 	source = SOURCE
 	target_doctype = "Programme Enrolment"
-	# Status is set once; a later change needs HEIMS's status actions with a reason (step 10 or the final run).
+	# Status is not owned: it loads Active and step 10 sets the final one through HEIMS's status action.
 	owned_fields = ("admission_date", "remarks")
 
 	def map_table(self, row):
@@ -759,6 +759,23 @@ class EnrolmentMapper(Mapper):
 		plan = _plan_of(ctx, row)
 		student = ctx.need(STUDENT, row["id"], _("The student"))
 		batch = ctx.need(BATCH_TABLE, f"{plan['version_id']}-{plan['year']}", _("Its batch"))
+		prog = ctx.row(PROGRAMME, plan["programme_id"]) or {}
+		history = plan["history"]
+		return {
+			"student": student,
+			"academic_batch": batch,
+			"entry_type": "Regular",
+			"entry_level": self._entry_level(ctx, plan, prog),
+			"admission_date": self._admission_date(ctx, row, plan),
+			# Every enrolment loads Active so that step 8 can record its terms; step 10 sets the final status
+			# from final_outcome() (SPEC-012 A4 FR-1266, OQ-1226).
+			"status": "Active",
+			"remarks": text((history[-1] if history else {}).get("exit_reason")),
+		}
+
+	def final_outcome(self, ctx, row):
+		"""(status, exit reason, exit date, cooked) from the student's last yearly row (A3 FR-1265), for step 10."""
+		plan = _plan_of(ctx, row)
 		history = plan["history"]
 		last = history[-1] if history else {}
 		cls = ctx.row(CLASS, last.get("academic_class_id")) or {}
@@ -767,29 +784,10 @@ class EnrolmentMapper(Mapper):
 		final = not cls.get("year") or not years or cint(cls.get("year")) >= years
 		current = last.get("admitted_academic_year_id") == _current_year_id(ctx)
 		status, reason, cooked = enrolment_status(last.get("status"), current, final)
-		if cooked:
-			ctx.used_default(
-				_('Status {0}: HiGrade\'s last year is "{1}"').format(
-					status, last.get("status") or _("missing")
-				)
-			)
-
-		values = {
-			"student": student,
-			"academic_batch": batch,
-			"entry_type": "Regular",
-			"entry_level": self._entry_level(ctx, plan, prog),
-			"admission_date": self._admission_date(ctx, row, plan),
-			"status": status,
-			"remarks": text(last.get("exit_reason")),
-		}
+		exit_date = None
 		if status != "Active":
-			values["exit_date"] = self._exit_date(ctx, row, last, values["admission_date"])
-		if reason:
-			values["exit_reason"] = ctx.need(
-				"settings:exit_reason", reason, _("Exit reason {0}").format(reason)
-			)
-		return values
+			exit_date = self._exit_date(ctx, row, last, self._admission_date(ctx, row, plan))
+		return status, reason, exit_date, cooked
 
 	def _entry_level(self, ctx, plan, prog):
 		history = plan["history"]

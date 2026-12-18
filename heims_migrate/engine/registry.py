@@ -11,7 +11,7 @@ STEPS = [
 	{"no": 5, "title": "Calendar", "depends": [2], "module": "heims_migrate.steps.s5_calendar"},
 	{"no": 6, "title": "Programme", "depends": [3, 5], "module": "heims_migrate.steps.s6_programme"},
 	{"no": 7, "title": "Student record", "depends": [1, 6], "module": "heims_migrate.steps.s7_student"},
-	{"no": 8, "title": "Teaching history", "depends": [4, 7], "module": None},
+	{"no": 8, "title": "Teaching history", "depends": [4, 7], "module": "heims_migrate.steps.s8_teaching"},
 	{"no": 9, "title": "Workload check", "depends": [8], "module": None},
 	{"no": 10, "title": "Final statuses", "depends": [9], "module": None},
 ]
@@ -31,6 +31,14 @@ def mappers(no):
 		return []
 	classes = importlib.import_module(module).MAPPERS
 	return sorted((cls() for cls in classes), key=lambda m: m.order)
+
+
+def precondition(no, source_doc):
+	"""A step module may refuse to run while HEIMS is set up in a way the load would harm (for example step 8 and
+	fee billing, SPEC-012 FR-1274): its `precondition(source_doc)` returns the reason, or None."""
+	module = step(no)["module"]
+	check = getattr(importlib.import_module(module), "precondition", None) if module else None
+	return check(source_doc) if check else None
 
 
 def is_built(no):

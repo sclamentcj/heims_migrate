@@ -627,7 +627,14 @@ class CourseMapper(Mapper):
 					_("Lecture hours {0}: {1} credits at {2} hours each").format(lecture, credits, per)
 				)
 			else:
-				ctx.used_default(_("No hours: HiGrade has no hours and no credits for the course"))
+				# HEIMS cannot offer a course without hours (A4 OQ-1234): cook them from the default credits.
+				credits = flt(ctx.settings.get("default_credits", 2))
+				lecture = round(credits * per)
+				ctx.used_default(
+					_(
+						"Lecture hours {0}: HiGrade has no hours and no credits; {1} default credits at {2} hours"
+					).format(lecture, credits, per)
+				)
 
 		values = {
 			"course_code": code,

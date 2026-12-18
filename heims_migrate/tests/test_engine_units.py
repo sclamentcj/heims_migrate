@@ -208,3 +208,46 @@ class TestStudent(UnitTestCase):
 		)
 		self.assertEqual(enrolment_status("absent", False, False), ("Discontinued", "Did not return", False))
 		self.assertEqual(enrolment_status("dismissed", False, False), ("Dismissed", "Dismissed", False))
+
+
+class TestTeaching(UnitTestCase):
+	def test_semester_level_from_year_and_term(self):
+		from heims_migrate.steps.s8_teaching import semester_level
+
+		self.assertEqual(semester_level(1, "ODD"), 1)
+		self.assertEqual(semester_level(1, "EVEN"), 2)
+		self.assertEqual(semester_level("3", "even"), 6)
+		self.assertEqual(semester_level(2, "EVEN", annual=True), 2)
+		self.assertIsNone(semester_level(None, "ODD"))
+
+	def test_majority_breaks_ties_the_same_way(self):
+		from heims_migrate.steps.s8_teaching import majority
+
+		self.assertEqual(majority([3, 3, 4]), 3)
+		self.assertEqual(majority(["B", "A", "B", "A"]), "A")
+		self.assertIsNone(majority([None]))
+
+	def test_shared_hours_add_up_to_the_group(self):
+		from heims_migrate.steps.s8_teaching import share_hours
+
+		self.assertEqual(share_hours([4, 4], 4), [2.0, 2.0])
+		parts = share_hours([1, 1, 1], 5)
+		self.assertAlmostEqual(sum(parts), 5)
+		self.assertEqual(share_hours([0, 6], 6), [0.86, 5.14])
+
+	def test_coordinator_handovers_do_not_overlap(self):
+		from frappe.utils import getdate
+
+		from heims_migrate.steps.s8_teaching import coordinator_periods
+
+		rows = [
+			{"id": 52, "staff_id": 1, "start_date": "2023-07-03", "end_date": "2024-06-18"},
+			{"id": 75, "staff_id": 1, "start_date": "2024-06-01", "end_date": "2025-04-30"},
+			{"id": 169, "staff_id": 2, "start_date": "2026-06-01", "end_date": None},
+			{"id": 160, "staff_id": 2, "start_date": "2026-08-04", "end_date": "2026-08-11"},
+		]
+		out = coordinator_periods(rows)
+		self.assertEqual(out[52], (getdate("2023-07-03"), getdate("2024-05-31"), "trimmed"))
+		self.assertEqual(out[75], (getdate("2024-06-01"), getdate("2025-04-30"), None))
+		self.assertEqual(out[169], (getdate("2026-06-01"), None, None))
+		self.assertEqual(out[160][2], "inside")

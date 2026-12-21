@@ -329,6 +329,7 @@ class MigrationDesk {
 				<div><h5>${md_e(s.title)}</h5><div class="sub">${s.depends_on ? __("After step {0}", [md_e(s.depends_on)]) : __("First step")}</div></div>
 				<div style="margin-left:auto">${md_badge(__(s.status), MD_STATUS_COLOUR[s.status])}</div>
 			</div>
+			${s.loads?.length ? `<div class="hm-loads"><span class="muted">${__("Loads")}:</span> ${s.loads.map((e) => `<span class="hm-load">${md_e(__(e))}</span>`).join("")}</div>` : ""}
 			<div><div class="hm-steps">${seg}</div><div class="hm-step-labels">${MD_STAGES.map((l) => `<span>${l}</span>`).join("")}</div></div>
 			${stats}
 			${waiting ? `<div class="hm-why">${md_e(waiting)}</div>` : ""}

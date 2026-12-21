@@ -95,6 +95,8 @@ def page_data(source=None):
 	for s in steps:
 		s["built"] = s.step_no == 0 or registry.is_built(s.step_no)
 		s["problems"] = guards.problems(frappe.get_doc("Migration Step", s.name)) if s["built"] else {}
+		# The records the step loads, in load order, so the college can see where (say) batches come.
+		s["loads"] = [m.entity for m in registry.mappers(s.step_no)] if s["built"] else []
 	out["steps"] = steps
 	out["open_exceptions"] = sum(s.open_exceptions or 0 for s in steps)
 	latest = frappe.get_all(
